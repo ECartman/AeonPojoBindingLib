@@ -78,7 +78,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      */
     protected final AtomicBoolean PendingUpdate = new AtomicBoolean(false);
     /**
-     * set once {@link #Unbound()} is called. updates that were already waiting
+     * set once {@link #unbind()} is called. updates that were already waiting
      * for the Event Dispatch at that time are discarded.
      */
     private volatile boolean IsUnbound = false;
@@ -117,7 +117,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      * <strong>NOTE:</strong> the update can happens later on and the bean might
      * change its property in between and the current value is what will be set.
      * <br>
-     * after {@link #Unbound()} is called any change is ignored.
+     * after {@link #unbind()} is called any change is ignored.
      */
     @Override
     public final void propertyChanged(ListenableProperty<T> source, T newValue) {
@@ -131,11 +131,11 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
         if (Objects.isNull(newValue) && !allowNullUpdate()) {
             return;
         }
-        PropertyUpdated(newValue);
+        propertyUpdated(newValue);
         //if we are running on the EDT. call the process method.
         //otherwise if not "signaling" signal to process the pending queue. 
         if (SwingUtilities.isEventDispatchThread()) {
-            SetUIProperty(newValue);
+            setUIProperty(newValue);
         } else {
             //if we have a update booked alredy dont book a new one. 
             if (PendingUpdate.get()) {
@@ -143,7 +143,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
             }
             PendingUpdate.set(true);
             SwingUtilities.invokeLater(() -> {
-                SetUIPropertyDelayed(source);
+                setUIPropertyDelayed(source);
             });
         }
     }
@@ -156,7 +156,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      * @param newValue the value to set into the UI
      * @return if succeeds or not.
      */
-    private boolean SetUIProperty(T newValue) {
+    private boolean setUIProperty(T newValue) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalThreadStateException("this Function can only be called from EDT");
         }
@@ -178,7 +178,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      *
      * @param source the source of the change.
      */
-    private void SetUIPropertyDelayed(ListenableProperty<T> source) {
+    private void setUIPropertyDelayed(ListenableProperty<T> source) {
         if (!SwingUtilities.isEventDispatchThread()) {
             throw new IllegalThreadStateException("this Function can only be called from EDT");
         }
@@ -222,10 +222,10 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      * updates from the POJO that are still waiting to be shown on the UI are
      * discarded.
      */
-    public final void Unbound() {
+    public final void unbind() {
         IsUnbound = true;
-        BoundPojo.RemovePropertyListener(this);
-        UnboundUIListener();
+        BoundPojo.removePropertyListener(this);
+        unbindUIListener();
     }
 
     /**
@@ -252,7 +252,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
 
     /**
      * this function check if the value is null and if so and calls
-     * {@link #nullRemplacement()} that provide a default value to use instead
+     * {@link #nullReplacement()} that provide a default value to use instead
      * of null by default it still returns null and might later on check on
      * {@link #allowNullUpdate()}
      *
@@ -261,7 +261,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      * null)
      */
     protected final T swapNull(final T newValue) {
-        return Objects.isNull(newValue) ? nullRemplacement() : newValue;
+        return Objects.isNull(newValue) ? nullReplacement() : newValue;
     }
 
     /**
@@ -270,7 +270,7 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      *
      * @return Null by default
      */
-    protected T nullRemplacement() {
+    protected T nullReplacement() {
         return null;
     }
 
@@ -281,15 +281,15 @@ public abstract sealed class BaseBinder<T, C extends JComponent> implements Prop
      *
      * @param newValue
      */
-    protected void PropertyUpdated(T newValue) {
+    protected void propertyUpdated(T newValue) {
     }
 
     /**
-     * this function is called to Unbound the Listener(s) of the UI to this
+     * this function is called to unbind the Listener(s) of the UI to this
      * class. this is done when the class is not longer required to listen or
      * trigger data.
      */
-    protected abstract void UnboundUIListener();
+    protected abstract void unbindUIListener();
 
     /**
      * request the UI element(s) to be updated with the provided value

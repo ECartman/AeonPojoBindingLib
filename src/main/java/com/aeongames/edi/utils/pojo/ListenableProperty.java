@@ -55,5 +55,5 @@ public sealed interface ListenableProperty<T>
      * removes the Lister for this property
      * @param Listener 
      */
-    void RemovePropertyListener(PropertyChangeListener<T,ListenableProperty<T>> Listener);
+    void removePropertyListener(PropertyChangeListener<T,ListenableProperty<T>> Listener);
 }

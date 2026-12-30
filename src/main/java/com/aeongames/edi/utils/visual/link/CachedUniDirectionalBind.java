@@ -64,14 +64,14 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     protected CachedUniDirectionalBind(C component_to_Bind, ListenableProperty<T> BindablePojo) {
         super(component_to_Bind, BindablePojo);
         CachedPendingTransferData = new LinkedList<>();
-        bound();
+        bind();
     }
 
     /**
      * binds what it can at this point and call the function so Implements can
      * bind their specific UI properties.
      */
-    private void bound() {
+    private void bind() {
         //before binding. we should check if both have the same value. 
         T POJOvalue = BoundPojo.getValue();
         T UIvalue = getUIValue();
@@ -86,9 +86,9 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     }
 
     @Override
-    public final void UnboundUIListener() {
+    public final void unbindUIListener() {
         for (C WrappedComponent : WrappedComponents) {
-            UnboundUIListener(WrappedComponent);
+            unbindUIListener(WrappedComponent);
         }
     }
 
@@ -101,7 +101,7 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
      * @param newValue
      */
     @Override
-    protected final void PropertyUpdated(T newValue) {
+    protected final void propertyUpdated(T newValue) {
         ListLock.writeLock().lock();
         try {
             CachedPendingTransferData.add(newValue);
@@ -163,14 +163,14 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
      * class to listen or trigger when a change is made on the UI. this is
      * highly relative on the component or desired Property to Listen
      */
-    protected abstract void BindUIListener(C Component);
+    protected abstract void bindUIListener(C Component);
 
     /**
-     * this function is called to Unbound the Listener of the UI to this class.
+     * this function is called to unbind the Listener of the UI to this class.
      * this is done when the class is not longer required to listen or trigger
      * data.
      */
-    protected abstract void UnboundUIListener(C Component);
+    protected abstract void unbindUIListener(C Component);
 
     protected abstract T getUIValueFor(C component);
 

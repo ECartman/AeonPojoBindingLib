@@ -27,7 +27,7 @@ class PathPropertyPojoTest {
 
     @Test
     void newFileIsAcceptedByAllSettersWhenItMustNotExist() throws IOException {
-        var property = new PathPropertyPojo(folder.resolve("0"), Restrict.to_Files, EnforcePolicy.NonExistance);
+        var property = new PathPropertyPojo(folder.resolve("0"), Restrict.to_Files, EnforcePolicy.NonExistence);
         property.setValue(folder.resolve("1"));
         assertEquals(folder.resolve("1"), property.getValue());
         assertTrue(property.tryUpdateProperty(folder.resolve("2")));
@@ -39,13 +39,13 @@ class PathPropertyPojoTest {
     void wrongPathsAreRejectedByAllSetters() throws IOException {
         var start = folder.resolve("new");
         var existing = Files.createFile(folder.resolve("existing"));
-        var property = new PathPropertyPojo(start, Restrict.to_Files, EnforcePolicy.NonExistance);
+        var property = new PathPropertyPojo(start, Restrict.to_Files, EnforcePolicy.NonExistence);
         property.setValue(existing);
         assertFalse(property.tryUpdateProperty(existing));
         assertThrows(FileAlreadyExistsException.class, () -> property.setValueEx(existing));
         assertEquals(start, property.getValue());
 
-        var folders = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existance);
+        var folders = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existence);
         folders.setValue(existing);
         assertFalse(folders.tryUpdateProperty(existing));
         assertThrows(IOException.class, () -> folders.setValueEx(existing));
@@ -54,7 +54,7 @@ class PathPropertyPojoTest {
 
     @Test
     void noPathIsRejectedWhenThePathIsRequired() throws IOException {
-        var property = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existance);
+        var property = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existence);
         for (var text : new String[]{null, "", "  "}) {
             assertThrows(NullPointerException.class, () -> property.setValue(text));
             assertThrows(NullPointerException.class, () -> property.setValueEx(text));

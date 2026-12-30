@@ -21,10 +21,10 @@ public class MCBoolCompEnableBind extends UniDirBroadcastBind<Boolean, JComponen
 
     public MCBoolCompEnableBind(JComponent component_to_Bind, ListenableProperty<Boolean> BindablePojo) {
         super(component_to_Bind, BindablePojo);
-        bound();
+        bind();
         /*
         for (var WrappedComponent : WrappedComponents) {
-            BindUIListener(WrappedComponent);
+            bindUIListener(WrappedComponent);
         }
         */
     }
@@ -35,12 +35,12 @@ public class MCBoolCompEnableBind extends UniDirBroadcastBind<Boolean, JComponen
     }
 
     @Override
-    protected void UnboundUIListener(JComponent Component) {
+    protected void unbindUIListener(JComponent Component) {
         // Component.removePropertyChangeListener(MyPropertyListener);
     }
 
     @Override
-    protected void BindUIListener(JComponent Component) {
+    protected void bindUIListener(JComponent Component) {
         // Component.addPropertyChangeListener(EDITABLEPROPERTY, MyPropertyListener);
     }
 

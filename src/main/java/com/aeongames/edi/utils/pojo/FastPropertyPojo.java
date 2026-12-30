@@ -262,7 +262,7 @@ public final class FastPropertyPojo<T> implements ListenableProperty<T> {
      * {@inheritDoc}
      */
     @Override
-    public final void RemovePropertyListener(PropertyChangeListener<T, ListenableProperty<T>> Listener) {
+    public final void removePropertyListener(PropertyChangeListener<T, ListenableProperty<T>> Listener) {
         // the map itself handles syncronization so we dont need to lock or handle
         //sync here.
         listenersTable.remove(Listener);

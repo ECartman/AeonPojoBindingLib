@@ -47,7 +47,7 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
      */
     public JprogressComponentBind(JProgressBar component, ListenableProperty<Integer> pojo) {
         super(component, pojo);
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
@@ -60,14 +60,14 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
      */
     public JprogressComponentBind(JProgressBar component, ListenableProperty<Integer> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
      * {@inheritDoc }
      */
     @Override
-    protected final void BindUIListener() {
+    protected final void bindUIListener() {
         getUIComponent().addPropertyChangeListener(LABELPROPERTY, Listener);
     }
 
@@ -75,7 +75,7 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
      * {@inheritDoc }
      */
     @Override
-    public final void UnboundUIListener() {
+    public final void unbindUIListener() {
         getUIComponent().removePropertyChangeListener(LABELPROPERTY, Listener);
     }
 
@@ -100,7 +100,7 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
      * {@inheritDoc}
      */
     @Override
-    protected Integer nullRemplacement() {
+    protected Integer nullReplacement() {
         return 0;
     }
     

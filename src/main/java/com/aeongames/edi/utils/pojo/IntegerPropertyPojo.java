@@ -31,7 +31,7 @@ public final class IntegerPropertyPojo extends PropertyPojo<Integer> {
      * @return the current value for the {@link #getValue()}
      * @throws NullPointerException
      */
-    public synchronized int getValuePrimive() {
+    public synchronized int getValuePrimitive() {
         var result = getValue();
         if (result == null) {
             throw new NullPointerException("the Property returned null value");
@@ -43,17 +43,17 @@ public final class IntegerPropertyPojo extends PropertyPojo<Integer> {
      * gather the integer primitive Property and returns its value.if not set
      * this will throw null pointer Exception.
      *
-     * @param nullRemplacementValue the value to return if the property is null
+     * @param nullReplacementValue the value to return if the property is null
      * @return the current value for the {@link #getValue()}
      * @throws NullPointerException
      */
-    public synchronized int getValuePrimive(int nullRemplacementValue) {
+    public synchronized int getValuePrimitive(int nullReplacementValue) {
         var result = getValue();
-        return result == null ? nullRemplacementValue : result;
+        return result == null ? nullReplacementValue : result;
     }
 
     public synchronized final void plusplus() {
-        var next = getValuePrimive();
+        var next = getValuePrimitive();
         setValue(++next);
     }
 

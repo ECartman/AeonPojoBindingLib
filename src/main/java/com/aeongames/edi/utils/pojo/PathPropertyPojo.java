@@ -24,7 +24,7 @@ import java.util.Objects;
  * should allow to update if the value is null or not.
  * <br>
  * all the setters use the same rules. the {@link Restrict type} (file or folder)
- * is only checked if the path exists, use {@link EnforcePolicy#Existance} if it
+ * is only checked if the path exists, use {@link EnforcePolicy#Existence} if it
  * must exist. what changes is how a rejected path is reported:
  * {@code setValue} ignores it, {@code tryUpdateProperty} returns false and
  * {@code setValueEx} throws. null is only accepted if {@link #allowsNull()},
@@ -53,9 +53,9 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
      * Not Exists.
      */
     public enum EnforcePolicy {
-        Existance,
-        NonExistance,
-        Indiferent;
+        Existence,
+        NonExistence,
+        Indifferent;
     }
     //</editor-fold>
 
@@ -78,17 +78,17 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     /**
      * Default Constructor.creates a new {@code PathPropertyPojo} with the
      * default Restriction of {@link Restrict#to_none} and
-     * {@link EnforcePolicy#Indiferent}
+     * {@link EnforcePolicy#Indifferent}
      */
     public PathPropertyPojo() {
         super();
         Restriction = Restrict.to_none;
-        checkPathType = EnforcePolicy.Indiferent;
+        checkPathType = EnforcePolicy.Indifferent;
     }
 
     /**
      * creates a new {@code PathPropertyPojo} with the default Restriction of
-     * {@link Restrict#to_none} and {@link EnforcePolicy#Indiferent} using the
+     * {@link Restrict#to_none} and {@link EnforcePolicy#Indifferent} using the
      * provided Path as the initial value to this property. do Note. we might
      * try to check the policies. and thus a IO error might trigger.
      *
@@ -97,12 +97,12 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     public PathPropertyPojo(final Path initial) {
         super(initial);
         Restriction = Restrict.to_none;
-        checkPathType = EnforcePolicy.Indiferent;
+        checkPathType = EnforcePolicy.Indifferent;
     }
 
     /**
      * creates a new {@code PathPropertyPojo} with the default Restriction of
-     * {@link Restrict#to_none} and {@link EnforcePolicy#Indiferent} using the
+     * {@link Restrict#to_none} and {@link EnforcePolicy#Indifferent} using the
      * provided Path as the initial value to this property. do Note. we might
      * try to check the policies. and thus a IO error might trigger.
      *
@@ -161,8 +161,18 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
      */
     public boolean allowsNull() {
         var allowed = Objects.equals(Restriction, Restrict.to_none);
-        allowed = allowed && !Objects.equals(checkPathType, EnforcePolicy.Existance);
+        allowed = allowed && !Objects.equals(checkPathType, EnforcePolicy.Existence);
         return allowed;
+    }
+
+    /**
+     * tells if the rules of this property need to read the disk each time a new
+     * path is set. on a slow network folder this can take time.
+     *
+     * @return false if any path is accepted.
+     */
+    public boolean checksDisk() {
+        return Restriction != Restrict.to_none || checkPathType != EnforcePolicy.Indifferent;
     }
 
     /**
@@ -181,12 +191,15 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
         else if (Objects.isNull(initial)) {
             return;
         }
+        if (!checksDisk()) {
+            return;
+        }
         boolean exists = Files.exists(initial);
         boolean isDir = Files.isDirectory(initial);
         boolean isregular = Files.isRegularFile(initial);
-        if (Objects.equals(EnforcePolicy.Existance, checkPathType) && !exists) {
+        if (Objects.equals(EnforcePolicy.Existence, checkPathType) && !exists) {
             throw new FileNotFoundException("Path provided does not exist and it is required to do so.");
-        } else if (Objects.equals(EnforcePolicy.NonExistance, checkPathType) && exists) {
+        } else if (Objects.equals(EnforcePolicy.NonExistence, checkPathType) && exists) {
             throw new FileAlreadyExistsException("Path provided does exist and it is required NOT to do so.");
         }
         if (exists && Objects.equals(Restriction, Restrict.to_Folders) && !isDir) {

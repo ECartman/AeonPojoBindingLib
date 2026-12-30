@@ -26,7 +26,10 @@ import javax.swing.text.JTextComponent;
  * one before it is not an update, thus it is not appended again. for example
  * "A", "A", "B", "A" is shown as "A", "B", "A".
  * <br>
- * text that is still waiting to be shown when {@link #Unbound()} is called is
+ * the value that the POJO holds when binding is not added, only the ones set
+ * after that. so nothing is shown twice if the component is bound again.
+ * <br>
+ * text that is still waiting to be shown when {@link #unbind()} is called is
  * discarded.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
@@ -38,18 +41,18 @@ public class JtextComponentAppendUpdateBind extends CachedUniDirectionalBind<Str
         //we dont need bindings from UI.
         /*
         for (var WrappedComponent : WrappedComponents) {
-            BindUIListener(WrappedComponent);
+            bindUIListener(WrappedComponent);
         }*/
     }
 
     @Override
-    protected void BindUIListener(JTextComponent Component) {
-        //we dont need to Unbound. 
+    protected void bindUIListener(JTextComponent Component) {
+        //we dont need to unbind. 
     }
 
     @Override
-    protected void UnboundUIListener(JTextComponent Component) {
-        //we dont need to Unbound. 
+    protected void unbindUIListener(JTextComponent Component) {
+        //we dont need to unbind. 
     }
 
     @Override
