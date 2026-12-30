@@ -77,7 +77,7 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
      * UI with the new data. and <strong>requests</strong> to bind the UI
      * component to listen for changes. it might be possible for the UI
      * component to no send or register a binding and1 thus it became
-     * Unidirectional thus please review {@link BindUIListener} on the specific
+     * Unidirectional thus please review {@link bindUIListener} on the specific
      * Implementation to check if the Listeners are bounded.
      * <br>
      * also check the POJO Value and UI are equals if they are not. and the POJO
@@ -107,7 +107,7 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
      * we don't consume this nor we want subclasses to consume it. 
      */
     @Override
-    protected final void PropertyUpdated(T newValue){}
+    protected final void propertyUpdated(T newValue){}
 
     /**
      * call this function to update the POJO with the current value from the UI.
@@ -168,7 +168,7 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
      * class to listen or trigger when a change is made on the UI. this is
      * highly relative on the component or desired Property to Listen
      */
-    protected abstract void BindUIListener();
+    protected abstract void bindUIListener();
 
 
 }

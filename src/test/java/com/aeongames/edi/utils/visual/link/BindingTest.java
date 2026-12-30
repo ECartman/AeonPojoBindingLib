@@ -9,10 +9,15 @@ package com.aeongames.edi.utils.visual.link;
 
 import com.aeongames.edi.utils.pojo.BooleanPropertyPojo;
 import com.aeongames.edi.utils.pojo.FastPropertyPojo;
+import com.aeongames.edi.utils.pojo.PathPropertyPojo;
+import com.aeongames.edi.utils.pojo.PathPropertyPojo.EnforcePolicy;
+import com.aeongames.edi.utils.pojo.PathPropertyPojo.Restrict;
 import com.aeongames.edi.utils.pojo.PropertyPojo;
 import com.aeongames.edi.utils.visual.link.BaseBinder.BindSync;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.JButton;
@@ -28,6 +33,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.PlainDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -128,6 +134,86 @@ class BindingTest {
     }
 
     @Test
+    void pathWithRulesIsSentOnceTheUserStopsTyping(@TempDir Path folder) throws Exception {
+        var property = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existence);
+        var child = Files.createDirectory(folder.resolve("child"));
+        var other = Files.createDirectory(folder.resolve("other"));
+        var box = new JTextField();
+        var sent = new CountDownLatch(1);
+        var binding = new JtextPathBind[1];
+        onUI(() -> {
+            binding[0] = new JtextPathBind(box, property);
+            assertEquals(folder.toString(), box.getText());
+            property.addPropertyListener((source, value) -> sent.countDown());
+            box.setText(child.toString());
+            assertEquals(folder, property.getValue(), "still typing");
+        });
+        assertTrue(sent.await(20, TimeUnit.SECONDS));
+        onUI(() -> {
+            assertEquals(child, property.getValue());
+            box.setText(other.toString());
+            binding[0].updateNow();
+            assertEquals(other, property.getValue());
+            box.setText(folder.resolve("missing").toString());
+            binding[0].updateNow();
+            assertEquals(other, property.getValue(), "rejected by the rules");
+            box.setText(child.toString());
+            binding[0].unbind();
+            assertEquals(child, property.getValue(), "typed before unbind");
+            box.setText(other.toString());
+            binding[0].updateNow();
+            assertEquals(child, property.getValue(), "typed after unbind");
+        });
+    }
+
+    @Test
+    void propertyWinsOverTextThatIsStillWaiting(@TempDir Path folder) throws Exception {
+        var property = new PathPropertyPojo(folder, Restrict.to_Folders, EnforcePolicy.Existence);
+        var child = Files.createDirectory(folder.resolve("child"));
+        var other = Files.createDirectory(folder.resolve("other"));
+        onUI(() -> {
+            var box = new JTextField();
+            var binding = new JtextPathBind(box, property);
+            box.setText(child.toString());
+            property.setValue(other);
+            assertEquals(other.toString(), box.getText());
+            binding.updateNow();
+            assertEquals(other, property.getValue());
+        });
+    }
+
+    @Test
+    void spinnerWithDecimalsKeepsTheLastWholeNumber() throws Exception {
+        onUI(() -> {
+            var number = new PropertyPojo<Integer>(4);
+            var spinner = new JSpinner(new SpinnerNumberModel(1.5, 0, 9, .5));
+            new JSpinnerComponentBind(spinner, number, BindSync.DONT_SYNC);
+            spinner.setValue(2.5);
+            assertEquals(4, number.getValue());
+            spinner.setModel(new SpinnerNumberModel(3.5, 0, 9, .5));
+            assertEquals(4, number.getValue());
+            spinner.setModel(new SpinnerNumberModel(6, 0, 9, 1));
+            assertEquals(6, number.getValue());
+        });
+    }
+
+    @Test
+    void allTheComponentsCanBeRemoved() throws Exception {
+        onUI(() -> {
+            var enabled = new BooleanPropertyPojo();
+            enabled.setValue(true);
+            var button = new JButton();
+            var binding = new MCBoolCompEnableBind(button, enabled);
+            binding.removeComponent(button);
+            assertNull(binding.getUIValue());
+            enabled.setValue(false);
+            assertTrue(button.isEnabled());
+            binding.addComponent(button);
+            assertEquals(false, binding.getUIValue());
+        });
+    }
+
+    @Test
     void replacedDocumentAndModelAreFollowed() throws Exception {
         onUI(() -> {
             var text = new PropertyPojo<>("x");
@@ -136,7 +222,7 @@ class BindingTest {
             box.setDocument(new PlainDocument());
             box.setText("typed");
             assertEquals("typed", text.getValue());
-            boxBinding.Unbound();
+            boxBinding.unbind();
             box.setText("later");
             assertEquals("typed", text.getValue());
 
@@ -145,7 +231,7 @@ class BindingTest {
             var spinnerBinding = new JSpinnerComponentBind(spinner, number);
             spinner.setModel(new SpinnerNumberModel(5, 0, 9, 1));
             assertEquals(5, number.getValue());
-            spinnerBinding.Unbound();
+            spinnerBinding.unbind();
             spinner.setValue(7);
             assertEquals(5, number.getValue());
         });
@@ -158,7 +244,7 @@ class BindingTest {
         onUI(() -> {
             var binding = new JLabelComponentBind(label, property);
             whileUIWaits(() -> property.setValue("late"));
-            binding.Unbound();
+            binding.unbind();
         });
         onUI(() -> assertEquals("x", label.getText()));
     }

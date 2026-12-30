@@ -64,7 +64,7 @@ public class JtextComponentBind extends BaseBiDirectionalBind<String, JTextCompo
 
     public JtextComponentBind(JTextComponent component, ListenableProperty<String> pojo) {
         super(component,pojo);                
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
@@ -77,17 +77,17 @@ public class JtextComponentBind extends BaseBiDirectionalBind<String, JTextCompo
      */
     public JtextComponentBind(JTextComponent component, ListenableProperty<String> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
-        BindUIListener();
+        bindUIListener();
     }
     
     @Override
-    protected final void BindUIListener(){        
+    protected final void bindUIListener(){        
         getUIComponent().getDocument().addDocumentListener(DocListener);
         getUIComponent().addPropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
     }
     
     @Override
-    public final void UnboundUIListener(){
+    public final void unbindUIListener(){
         getUIComponent().removePropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
         var currentDocument = getUIComponent().getDocument();
         if (currentDocument != null) {

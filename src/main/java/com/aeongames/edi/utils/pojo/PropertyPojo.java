@@ -170,7 +170,7 @@ public sealed class PropertyPojo<T> implements ListenableProperty<T>
      * {@inheritDoc}
      */
     @Override
-    public synchronized final void RemovePropertyListener(PropertyChangeListener<T, ListenableProperty<T>> Listener) {
+    public synchronized final void removePropertyListener(PropertyChangeListener<T, ListenableProperty<T>> Listener) {
         listeners.remove(Listener);
     }
 }

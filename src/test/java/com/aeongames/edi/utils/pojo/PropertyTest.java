@@ -46,7 +46,7 @@ class PropertyTest {
             @Override
             public void propertyChanged(ListenableProperty<String> source, String newValue) {
                 calls[0]++;
-                source.RemovePropertyListener(this);
+                source.removePropertyListener(this);
             }
         });
         property.addPropertyListener((source, value) -> calls[1]++);

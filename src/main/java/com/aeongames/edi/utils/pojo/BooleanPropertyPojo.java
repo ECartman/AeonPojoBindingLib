@@ -21,7 +21,7 @@ public final class BooleanPropertyPojo extends PropertyPojo<Boolean> {
      * @return the current value for the {@link #getValue()}
      * @throws NullPointerException
      */
-    public boolean getValuePrimive() {
+    public boolean getValuePrimitive() {
         var result = getValue();
         if (result == null) {
             throw new NullPointerException("the Property returned null value");
@@ -33,12 +33,12 @@ public final class BooleanPropertyPojo extends PropertyPojo<Boolean> {
      * gather the integer primitive Property and returns its value.if not set
      * this will throw null pointer Exception.
      *
-     * @param nullRemplacementValue the value to return if the property is null
+     * @param nullReplacementValue the value to return if the property is null
      * @return the current value for the {@link #getValue()}
      * @throws NullPointerException
      */
-    public boolean getValuePrimive(boolean nullRemplacementValue) {
+    public boolean getValuePrimitive(boolean nullReplacementValue) {
         var result = getValue();
-        return result == null ? nullRemplacementValue : result;
+        return result == null ? nullReplacementValue : result;
     }
 }

@@ -23,10 +23,10 @@ public class MCBoolProbarIndeterminate extends UniDirBroadcastBind<Boolean, JPro
     public MCBoolProbarIndeterminate(JProgressBar component_to_Bind, ListenableProperty<Boolean> BindablePojo, boolean negated) {
         super(component_to_Bind, BindablePojo);
         this.negated = negated;
-        bound();
+        bind();
         /*
         for (var WrappedComponent : WrappedComponents) {
-            BindUIListener(WrappedComponent);
+            bindUIListener(WrappedComponent);
         }
          */
     }
@@ -34,10 +34,10 @@ public class MCBoolProbarIndeterminate extends UniDirBroadcastBind<Boolean, JPro
     public MCBoolProbarIndeterminate(JProgressBar component_to_Bind, ListenableProperty<Boolean> BindablePojo) {
         super(component_to_Bind, BindablePojo);
         this.negated = false;
-        bound();
+        bind();
         /*
         for (var WrappedComponent : WrappedComponents) {
-            BindUIListener(WrappedComponent);
+            bindUIListener(WrappedComponent);
         }
          */
     }
@@ -50,12 +50,12 @@ public class MCBoolProbarIndeterminate extends UniDirBroadcastBind<Boolean, JPro
     }
 
     @Override
-    protected void UnboundUIListener(JProgressBar Component) {
+    protected void unbindUIListener(JProgressBar Component) {
         // Component.removePropertyChangeListener(MyPropertyListener);
     }
 
     @Override
-    protected void BindUIListener(JProgressBar Component) {
+    protected void bindUIListener(JProgressBar Component) {
         // Component.addPropertyChangeListener(EDITABLEPROPERTY, MyPropertyListener);
     }
 

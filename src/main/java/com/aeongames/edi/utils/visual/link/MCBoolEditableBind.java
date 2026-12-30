@@ -23,22 +23,22 @@ public class MCBoolEditableBind extends UniDirBroadcastBind<Boolean, JTextCompon
     public MCBoolEditableBind(JTextComponent component_to_Bind, ListenableProperty<Boolean> BindablePojo) {
         super(component_to_Bind, BindablePojo);
         negated=false;
-        bound();
+        bind();
         /**
          *
          * for (var WrappedComponent : WrappedComponents) {
-         * BindUIListener(WrappedComponent); }
+         * bindUIListener(WrappedComponent); }
          */
     }
     
     public MCBoolEditableBind(JTextComponent component_to_Bind, ListenableProperty<Boolean> BindablePojo, boolean negated) {
         super(component_to_Bind, BindablePojo);
         this.negated=negated;
-        bound();
+        bind();
         /**
          *
          * for (var WrappedComponent : WrappedComponents) {
-         * BindUIListener(WrappedComponent); }
+         * bindUIListener(WrappedComponent); }
          */
     }
 
@@ -50,12 +50,12 @@ public class MCBoolEditableBind extends UniDirBroadcastBind<Boolean, JTextCompon
     }
 
     @Override
-    protected void UnboundUIListener(JTextComponent Component) {
+    protected void unbindUIListener(JTextComponent Component) {
         // Component.removePropertyChangeListener(MyPropertyListener);
     }
 
     @Override
-    protected void BindUIListener(JTextComponent Component) {
+    protected void bindUIListener(JTextComponent Component) {
         // Component.addPropertyChangeListener(EDITABLEPROPERTY, MyPropertyListener);
     }
 

@@ -10,11 +10,16 @@ package com.aeongames.edi.utils.visual.link;
 
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.Document;
 import javax.swing.text.JTextComponent;
 import com.aeongames.edi.utils.pojo.ListenableProperty;
+import com.aeongames.edi.utils.pojo.PathPropertyPojo;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
@@ -31,6 +36,11 @@ import java.nio.file.Path;
  * that is not allowed) the POJO keeps its last path. use
  * {@link #hasValidPath()} to tell the user. a valid path can still be rejected by
  * the rules of a {@link com.aeongames.edi.utils.pojo.PathPropertyPojo}.
+ * <br>
+ * if the rules of the {@link PathPropertyPojo} read the disk (see
+ * {@link PathPropertyPojo#checksDisk()}) the POJO is not updated on each key. it
+ * is updated once the user stops typing for a moment, or leaves the component.
+ * use {@link #updateNow()} if the value is needed before that.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
@@ -41,17 +51,17 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
     private final DocumentListener DocListener= new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
-                updatePojo();
+                textChanged();
             }
 
             @Override
             public void removeUpdate(DocumentEvent e) {
-                updatePojo();
+                textChanged();
             }
 
             @Override
             public void changedUpdate(DocumentEvent e) {
-                updatePojo();
+                textChanged();
             }
         };
 
@@ -69,24 +79,63 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         }
     };
 
+    /**
+     * milliseconds without typing before the path is sent to a POJO that reads
+     * the disk
+     */
+    private static final int TYPINGDELAY = 300;
+    private final Timer TypingTimer = new Timer(TYPINGDELAY, (e) -> updatePojo());
+    private final FocusListener LeaveListener = new FocusAdapter() {
+        @Override
+        public void focusLost(FocusEvent e) {
+            updateNow();
+        }
+    };
+
     public JtextPathBind(JTextComponent component, ListenableProperty<Path> pojo) {
         super(component,pojo);             
-        BindUIListener();
+        bindUIListener();
     }
     
     public JtextPathBind(JTextComponent component, ListenableProperty<Path> pojo,BindSync howBindSync) {
         super(component,pojo,howBindSync);             
-        BindUIListener();
+        bindUIListener();
     }
     
     @Override
-    protected final void BindUIListener(){        
+    protected final void bindUIListener(){        
         getUIComponent().getDocument().addDocumentListener(DocListener);
         getUIComponent().addPropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
+        TypingTimer.setRepeats(false);
+        getUIComponent().addFocusListener(LeaveListener);
+    }
+
+    private void textChanged() {
+        if (MutatingProperty.get()) {
+            //the text comes from the POJO. what the user typed before is replaced.
+            TypingTimer.stop();
+        } else if (BoundPojo instanceof PathPropertyPojo pathPojo && pathPojo.checksDisk()) {
+            TypingTimer.restart();
+        } else {
+            updatePojo();
+        }
+    }
+
+    /**
+     * sends the text to the POJO now, if it is still waiting for the user to stop
+     * typing. otherwise it does nothing. needs to be called from the EDT.
+     */
+    public final void updateNow() {
+        if (TypingTimer.isRunning()) {
+            TypingTimer.stop();
+            updatePojo();
+        }
     }
     
     @Override
-    public final void UnboundUIListener(){
+    public final void unbindUIListener(){
+        updateNow();
+        getUIComponent().removeFocusListener(LeaveListener);
         getUIComponent().removePropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
         var currentDocument = getUIComponent().getDocument();
         if (currentDocument != null) {

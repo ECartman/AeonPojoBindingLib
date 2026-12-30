@@ -20,8 +20,10 @@ import javax.swing.event.ChangeListener;
  * <br>
  * if the Model of the spinner is replaced while bound (see
  * {@link JSpinner#setModel(javax.swing.SpinnerModel)}) this binding follows the
- * new Model and the POJO is updated right away with its value, if it is an
- * {@link Integer}.
+ * new Model and the POJO is updated right away with its value.
+ * <br>
+ * only {@link Integer} values are sent to the POJO. while the spinner holds
+ * something else, for example 2.5, the POJO keeps its last value.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
@@ -38,14 +40,12 @@ public class JSpinnerComponentBind extends BaseBiDirectionalBind<Integer, JSpinn
      * hold a different value thus we need to update the POJO.
      */
     private final PropertyChangeListener ModelReplacedListener = (PropertyChangeEvent evt) -> {
-        if (getUIValue() != null) {
-            updatePojo();
-        }
+        updatePojo();
     };
 
     public JSpinnerComponentBind(JSpinner component, ListenableProperty<Integer> pojo) {
         super(component, pojo);              
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
@@ -58,9 +58,19 @@ public class JSpinnerComponentBind extends BaseBiDirectionalBind<Integer, JSpinn
      */
     public JSpinnerComponentBind(JSpinner component, ListenableProperty<Integer> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
-        BindUIListener();
+        bindUIListener();
     }
 
+    @Override
+    final boolean hasUsableUIValue() {
+        return getUIValue() != null;
+    }
+
+    /**
+     * the value of the spinner
+     *
+     * @return the value, or null if it is not an {@link Integer}
+     */
     @Override
     public Integer getUIValue() {
         var currentUIValue = WrappedComponents.get(0).getModel().getValue();
@@ -82,7 +92,7 @@ public class JSpinnerComponentBind extends BaseBiDirectionalBind<Integer, JSpinn
      * {@inheritDoc }
      */
     @Override
-    protected final void BindUIListener() {
+    protected final void bindUIListener() {
         //listen on the spinner, not on its model. the spinner follows the model if replaced.
         getUIComponent().addChangeListener(SpinnerchangeListener);
         getUIComponent().addPropertyChangeListener(MODELPROPERTY, ModelReplacedListener);
@@ -92,7 +102,7 @@ public class JSpinnerComponentBind extends BaseBiDirectionalBind<Integer, JSpinn
      * {@inheritDoc }
      */
     @Override
-    protected void UnboundUIListener() {
+    protected void unbindUIListener() {
         getUIComponent().removePropertyChangeListener(MODELPROPERTY, ModelReplacedListener);
         getUIComponent().removeChangeListener(SpinnerchangeListener);
     }

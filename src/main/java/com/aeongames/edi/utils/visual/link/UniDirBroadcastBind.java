@@ -25,7 +25,7 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
 
     /**
      * Creates a new instance of this UniDirBroadcastBind class. the subclass
-     * <strong>must</strong> call {@link #bound()} at the end of its constructor,
+     * <strong>must</strong> call {@link #bind()} at the end of its constructor,
      * once its own fields are set.
      *
      * @param component_to_Bind the Component to Bind
@@ -42,7 +42,7 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
      * if the POJO value is null it takes the value from the UI. otherwise the UI
      * shows the value of the POJO.
      */
-    final void bound() {
+    final void bind() {
         //before binding. we should check if both have the same value. 
         T POJOvalue = BoundPojo.getValue();
         T UIvalue = getUIValue();
@@ -58,21 +58,26 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
     }
 
     @Override
-    public final void UnboundUIListener() {
+    public final void unbindUIListener() {
         for (C WrappedComponent : WrappedComponents) {
-            UnboundUIListener(WrappedComponent);
+            unbindUIListener(WrappedComponent);
         }
     }
 
+    /**
+     * the value of the first component
+     *
+     * @return the value, or null if all the components were removed
+     */
     public final T getUIValue() {
-        return getUIValueFor(WrappedComponents.get(0));
+        return WrappedComponents.isEmpty() ? null : getUIValueFor(WrappedComponents.get(0));
     }
 
     /**
      * we don't consume this nor we want subclasses to consume it. 
      */
     @Override
-    protected final void PropertyUpdated(T newValue){}
+    protected final void propertyUpdated(T newValue){}
 
     public T getUIValueFor(int index) {
         return getUIValueFor(WrappedComponents.get(index));
@@ -109,7 +114,7 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
             if (current != null) {
                 setTheUIValue(Component, current);
             }
-            BindUIListener(Component);
+            bindUIListener(Component);
         }
         return result;
     }
@@ -121,7 +126,7 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
      */
     public synchronized final void removeComponent(C Component) {
         WrappedComponents.remove(Component);
-        UnboundUIListener(Component);
+        unbindUIListener(Component);
     }
 
     /**
@@ -129,14 +134,14 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
      * class to listen or trigger when a change is made on the UI. this is
      * highly relative on the component or desired Property to Listen
      */
-    protected abstract void BindUIListener(C Component);
+    protected abstract void bindUIListener(C Component);
 
     /**
-     * this function is called to Unbound the Listener of the UI to this class.
+     * this function is called to unbind the Listener of the UI to this class.
      * this is done when the class is not longer required to listen or trigger
      * data.
      */
-    protected abstract void UnboundUIListener(C Component);
+    protected abstract void unbindUIListener(C Component);
 
     /**
      * returns the value of type {@code T} from the provided component.

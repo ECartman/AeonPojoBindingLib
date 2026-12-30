@@ -44,7 +44,7 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
      */
     public JLabelComponentBind(JLabel component, ListenableProperty<String> pojo) {
         super(component, pojo);
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
@@ -57,14 +57,14 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
      */
     public JLabelComponentBind(JLabel component, ListenableProperty<String> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
-        BindUIListener();
+        bindUIListener();
     }
 
     /**
      * {@inheritDoc }
      */
     @Override
-    protected final void BindUIListener() {
+    protected final void bindUIListener() {
         getUIComponent().addPropertyChangeListener(LABELPROPERTY, Listener);
     }
 
@@ -72,7 +72,7 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
      * {@inheritDoc }
      */
     @Override
-    public final void UnboundUIListener() {
+    public final void unbindUIListener() {
         getUIComponent().removePropertyChangeListener(LABELPROPERTY, Listener);
     }
 
@@ -97,7 +97,7 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
      * {@inheritDoc}
      */
     @Override
-    protected String nullRemplacement() {
+    protected String nullReplacement() {
         return "";
     }
     
