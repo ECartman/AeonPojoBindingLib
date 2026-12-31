@@ -24,23 +24,21 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
 /**
- * this class Binds a
- * {@code PropertyChangeListener<Path, ListenableProperty<Path>>} to an
- * {@code JTextComponent} in a 2 way bind.
- * <br>
- * if the Document of the component is replaced while bound (see
- * {@link JTextComponent#setDocument(Document)}) this binding follows the new
- * Document and the POJO is updated right away with its text.
- * <br>
- * while the text is blank or is not a valid path (for example it has a character
- * that is not allowed) the POJO keeps its last path. use
- * {@link #hasValidPath()} to tell the user. a valid path can still be rejected by
- * the rules of a {@link com.aeongames.edi.utils.pojo.PathPropertyPojo}.
- * <br>
- * if the rules of the {@link PathPropertyPojo} read the disk (see
- * {@link PathPropertyPojo#checksDisk()}) the POJO is not updated on each key. it
- * is updated once the user stops typing for a moment, or leaves the component.
- * use {@link #updateNow()} if the value is needed before that.
+ * Connects a property that has a {@link Path} with the text of a {@link
+ * JTextComponent}, in both directions.
+ * <p>
+ * If the document of the component is replaced (see {@link
+ * JTextComponent#setDocument(Document)}), the binding follows the new one, and
+ * the property takes its text.
+ * <p>
+ * While the text is blank or is not a valid path, the property keeps its last
+ * path. Use {@link #hasValidPath()} to tell the user. The rules of a {@link
+ * PathPropertyPojo} can still reject a valid path.
+ * <p>
+ * If those rules read the disk (see {@link PathPropertyPojo#checksDisk()}), the
+ * property is not updated on each key. It is updated when the user stops typing
+ * for a moment, or leaves the component. Use {@link #updateNow()} if you need
+ * the path before that.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
@@ -66,8 +64,8 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         };
 
     /**
-     * the Document of the component can be replaced while bound. when that
-     * happens we need to stop listening the old one and listen to the new one.
+     * Listens to the new document if the one of the component is replaced, and
+     * stops listening to the old one.
      */
     private final PropertyChangeListener DocReplacedListener = (PropertyChangeEvent evt) -> {
         if (evt.getOldValue() instanceof Document oldDocument) {
@@ -80,8 +78,8 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
     };
 
     /**
-     * milliseconds without typing before the path is sent to a POJO that reads
-     * the disk
+     * The milliseconds without typing before the path is sent to a property
+     * that reads the disk.
      */
     private static final int TYPINGDELAY = 300;
     private final Timer TypingTimer = new Timer(TYPINGDELAY, (e) -> updatePojo());
@@ -92,16 +90,34 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         }
     };
 
+    /**
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
+     *
+     * @param component the text component.
+     * @param pojo the property.
+     */
     public JtextPathBind(JTextComponent component, ListenableProperty<Path> pojo) {
         super(component,pojo);             
         bindUIListener();
     }
     
+    /**
+     * Connects them, and lets you choose which side is updated if the values
+     * are different.
+     *
+     * @param component the text component.
+     * @param pojo the property.
+     * @param howBindSync the side to update.
+     */
     public JtextPathBind(JTextComponent component, ListenableProperty<Path> pojo,BindSync howBindSync) {
         super(component,pojo,howBindSync);             
         bindUIListener();
     }
     
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected final void bindUIListener(){        
         getUIComponent().getDocument().addDocumentListener(DocListener);
@@ -110,9 +126,13 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         getUIComponent().addFocusListener(LeaveListener);
     }
 
+    /**
+     * Updates the property now, or when the user stops typing if the property
+     * reads the disk.
+     */
     private void textChanged() {
         if (MutatingProperty.get()) {
-            //the text comes from the POJO. what the user typed before is replaced.
+            //The text comes from the property. It replaces what the user typed before.
             TypingTimer.stop();
         } else if (BoundPojo instanceof PathPropertyPojo pathPojo && pathPojo.checksDisk()) {
             TypingTimer.restart();
@@ -122,8 +142,9 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
     }
 
     /**
-     * sends the text to the POJO now, if it is still waiting for the user to stop
-     * typing. otherwise it does nothing. needs to be called from the EDT.
+     * Sends the text to the property now, if it is still waiting for the user
+     * to stop typing. If not, it does nothing. Call it from the thread of the
+     * window (EDT).
      */
     public final void updateNow() {
         if (TypingTimer.isRunning()) {
@@ -132,6 +153,9 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         }
     }
     
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public final void unbindUIListener(){
         updateNow();
@@ -144,10 +168,11 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
     }
 
     /**
-     * return the Text of the component as a {@link Path}.
-     * @return the Path for the text currently holding on the UI. null if the text
-     * is blank
-     * @throws java.nio.file.InvalidPathException if the text is not a valid Path
+     * Returns the text of the component as a path.
+     *
+     * @return the path, or null if the text is blank.
+     * @throws java.nio.file.InvalidPathException if the text is not a valid
+     * path.
      */
     @Override
     public synchronized Path getUIValue() {
@@ -156,10 +181,10 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
     }
 
     /**
-     * checks if the text of the component is a valid path. it does not check if
+     * Checks if the text of the component is a valid path. It does not check if
      * the path exists.
      *
-     * @return false if the text is blank or it is not a valid path.
+     * @return false if the text is blank or if it is not a valid path.
      */
     public final boolean hasValidPath() {
         try {
@@ -169,11 +194,21 @@ public class JtextPathBind extends BaseBiDirectionalBind<Path, JTextComponent>{
         }
     }
 
+    /**
+     * Checks if the text is a valid path.
+     *
+     * @return the same as {@link #hasValidPath()}.
+     */
     @Override
     final boolean hasUsableUIValue() {
         return hasValidPath();
     }
 
+    /**
+     * Shows the complete path in the component.
+     *
+     * @param newValue the path to show.
+     */
     @Override
     protected synchronized void setTheUIValue(Path newValue) {
         getUIComponent().setText(newValue.toAbsolutePath().toString());

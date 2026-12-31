@@ -14,58 +14,71 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.JTextComponent;
 
 /**
- * this class is a Binding that Works only on One Way (towards the UI. any
- * change made from the UI will be ignored. furthermore this Implementation is
- * intended for Appending new text to a text Component, whenever the update is
- * done on the UI side we don't care. also the Bounded property might or might
- * not be logging or keeping track of the changes. EACH DISTINCT UPDATE (as
- * repeated values are ignored by the POJO) is intended to be understood as a new
- * chunk of data that needs to be added into the component.
- * <br>
- * <strong>NOTE:</strong> with a {@link PropertyPojo} a value that is equal to the
- * one before it is not an update, thus it is not appended again. for example
- * "A", "A", "B", "A" is shown as "A", "B", "A".
- * <br>
- * the value that the POJO holds when binding is not added, only the ones set
- * after that. so nothing is shown twice if the component is bound again.
- * <br>
- * text that is still waiting to be shown when {@link #unbind()} is called is
- * discarded.
+ * Adds each new value of a property at the end of a text component, like a log.
+ * It works only from the property to the component.
+ * <p>
+ * The value that the property has at the start is not added, only the later
+ * ones. So nothing is shown twice if the component is connected again.
+ * <p>
+ * <strong>Repeated values:</strong> a {@link PropertyPojo} ignores a value that
+ * is equal to the current one, so it is not added again. For example, A, A, B
+ * and A is shown as A, B and A.
+ * <p>
+ * The text that is still waiting when {@link #unbind()} is called is discarded.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
 public class JtextComponentAppendUpdateBind extends CachedUniDirectionalBind<String, JTextComponent> {
 
+    /**
+     * Connects them.
+     *
+     * @param component the text component.
+     * @param pojo the property.
+     */
     public JtextComponentAppendUpdateBind(JTextComponent component, ListenableProperty<String> pojo) {
         super(component, pojo);
-        //we dont need bindings from UI.
-        /*
-        for (var WrappedComponent : WrappedComponents) {
-            bindUIListener(WrappedComponent);
-        }*/
     }
 
+    /**
+     * Does nothing, because the changes of the component are ignored.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void bindUIListener(JTextComponent Component) {
-        //we dont need to unbind. 
     }
 
+    /**
+     * Does nothing, because there is no listener.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void unbindUIListener(JTextComponent Component) {
-        //we dont need to unbind. 
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected String getUIValueFor(JTextComponent component) {
         return component.getText();
     }
 
+    /**
+     * Adds the text at the end of the component.
+     *
+     * @param Component the component.
+     * @param newValue the text to add.
+     */
     @Override
     protected void setTheUIValue(JTextComponent Component, String newValue) {
         var doc = Component.getDocument();
         try {
             doc.insertString(doc.getLength(), newValue, null);
         } catch (BadLocationException ex) {
+            //the end of the text is always a valid position
         }
     }
 

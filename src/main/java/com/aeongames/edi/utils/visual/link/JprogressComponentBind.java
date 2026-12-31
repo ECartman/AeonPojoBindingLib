@@ -15,13 +15,11 @@ import java.util.Objects;
 import javax.swing.JProgressBar;
 
 /**
- * A {@link BaseBiDirectionalBind} that binds a {@link JProgressBar} and a
- * {@link ListenableProperty} in a 1:1 Binding.
- * <br>
- * <strong>NOTE:</strong> in practice this works only from the POJO to the UI.
- * changing the value directly on the {@link JProgressBar} does not update the
- * POJO. the only exception is when binding: if the POJO value is null it takes
- * the current value of the {@link JProgressBar}.
+ * Connects a property with the value of a {@link JProgressBar}.
+ * <p>
+ * It works only from the property to the progress bar. A change of the progress
+ * bar does not update the property. The only exception is at the start: if the
+ * property is null, it takes the value of the progress bar.
  *
  * @see BaseBiDirectionalBind
  * @see JProgressBar
@@ -37,13 +35,11 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     };
 
     /**
-     * Creates a Instance of {@link BaseBiDirectionalBind} that check for the
-     * objects on the parameters are not null and then Bounds them.
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
      *
-     * @see BaseBiDirectionalBind#BaseBiDirectionalBind(javax.swing.JComponent,
-     * com.aeongames.edi.utils.Pojo.ListenableProperty)
-     * @param component the {@link JProgressBar} to Bind
-     * @param pojo the {@link ListenableProperty} to bind
+     * @param component the progress bar.
+     * @param pojo the property.
      */
     public JprogressComponentBind(JProgressBar component, ListenableProperty<Integer> pojo) {
         super(component, pojo);
@@ -51,12 +47,12 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     }
 
     /**
-     * same as the other constructor but allows to choose which side is updated
-     * if the values are different when binding.
+     * Connects them, and lets you choose which side is updated if the values
+     * are different.
      *
-     * @param component the {@link JProgressBar} to Bind
-     * @param pojo the {@link ListenableProperty} to bind
-     * @param howBindSync the side to update
+     * @param component the progress bar.
+     * @param pojo the property.
+     * @param howBindSync the side to update.
      */
     public JprogressComponentBind(JProgressBar component, ListenableProperty<Integer> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
@@ -64,7 +60,7 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     }
 
     /**
-     * {@inheritDoc }
+     * {@inheritDoc}
      */
     @Override
     protected final void bindUIListener() {
@@ -72,7 +68,7 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     }
 
     /**
-     * {@inheritDoc }
+     * {@inheritDoc}
      */
     @Override
     public final void unbindUIListener() {
@@ -80,8 +76,9 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     }
 
     /**
-     * return the current value of the Bounded {@link JProgressBar}
-     * @return the value currently holding on the UI.
+     * Returns the value of the progress bar.
+     *
+     * @return the value.
      */
     @Override
     public synchronized Integer getUIValue() {
@@ -97,13 +94,12 @@ public class JprogressComponentBind extends BaseBiDirectionalBind<Integer, JProg
     }
 
     /**
-     * {@inheritDoc}
+     * The progress bar shows 0 if the property is null.
+     *
+     * @return 0.
      */
     @Override
     protected Integer nullReplacement() {
         return 0;
     }
-    
-    
-
 }

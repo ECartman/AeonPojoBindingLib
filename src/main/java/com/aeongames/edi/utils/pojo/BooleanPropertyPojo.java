@@ -9,33 +9,34 @@
 package com.aeongames.edi.utils.pojo;
 
 /**
- * a extension of PropertyPojo that defines 2 functions for primitive value.
+ * A property with a {@link Boolean}. Its first value is null.
+ *
  * @see PropertyPojo
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
 public final class BooleanPropertyPojo extends PropertyPojo<Boolean> {
 
     /**
-     * gather the integer primitive Property and returns its value. if not set
-     * this will throw null pointer Exception.
-     * @return the current value for the {@link #getValue()}
-     * @throws NullPointerException
+     * Returns the value as a primitive boolean.
+     *
+     * @return the value.
+     * @throws NullPointerException if the value is null.
+     * @see #getValue()
      */
     public boolean getValuePrimitive() {
         var result = getValue();
         if (result == null) {
-            throw new NullPointerException("the Property returned null value");
+            throw new NullPointerException("The value of the property is null");
         }
         return result;
     }
 
     /**
-     * gather the integer primitive Property and returns its value.if not set
-     * this will throw null pointer Exception.
+     * Returns the value as a primitive boolean, or another value if it is null.
      *
-     * @param nullReplacementValue the value to return if the property is null
-     * @return the current value for the {@link #getValue()}
-     * @throws NullPointerException
+     * @param nullReplacementValue the value to return if the property is null.
+     * @return the value, or nullReplacementValue.
+     * @see #getValue()
      */
     public boolean getValuePrimitive(boolean nullReplacementValue) {
         var result = getValue();

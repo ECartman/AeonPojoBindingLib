@@ -12,38 +12,58 @@ import com.aeongames.edi.utils.pojo.ListenableProperty;
 import javax.swing.JComponent;
 
 /**
+ * Enables or disables one or more components with a property.
  *
+ * @see #addComponent
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
 public class MCBoolCompEnableBind extends UniDirBroadcastBind<Boolean, JComponent> {
 
-    private static final String ENABLEDPROPERTY = "enabled";
 
+    /**
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
+     *
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
+     */
     public MCBoolCompEnableBind(JComponent component_to_Bind, ListenableProperty<Boolean> BindablePojo) {
         super(component_to_Bind, BindablePojo);
         bind();
-        /*
-        for (var WrappedComponent : WrappedComponents) {
-            bindUIListener(WrappedComponent);
-        }
-        */
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected void setTheUIValue(JComponent Component, Boolean newValue) {
         Component.setEnabled(newValue);
     }
 
+    /**
+     * Does nothing, because there is no listener.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void unbindUIListener(JComponent Component) {
-        // Component.removePropertyChangeListener(MyPropertyListener);
     }
 
+    /**
+     * Does nothing, because the changes of the component are ignored.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void bindUIListener(JComponent Component) {
-        // Component.addPropertyChangeListener(EDITABLEPROPERTY, MyPropertyListener);
     }
 
+    /**
+     * Checks if a component is enabled.
+     *
+     * @param component the component.
+     * @return true if it is enabled.
+     */
     @Override
     protected Boolean getUIValueFor(JComponent component) {
         return component.isEnabled();
