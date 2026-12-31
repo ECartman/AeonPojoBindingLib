@@ -17,22 +17,24 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /**
+ * A property with a {@link Path}. It can have rules, for example that it must
+ * be a folder that exists.
+ * <p>
+ * All the setters use the same rules. The {@link Restrict type} (file or
+ * folder) is only checked if the path exists. Use {@link
+ * EnforcePolicy#Existence} if it must exist. If a path does not follow the
+ * rules:
+ * <ul>
+ * <li>setValue ignores it.</li>
+ * <li>tryUpdateProperty returns false.</li>
+ * <li>setValueEx throws an exception.</li>
+ * </ul>
  *
- * this is a class that handles {@link Path}'s it differs from a plain
- * PropertyPojo as it has additional functionality to ask and handle if the path
- * represents a valid file, a folder and a few other check's and whenever it
- * should allow to update if the value is null or not.
- * <br>
- * all the setters use the same rules. the {@link Restrict type} (file or folder)
- * is only checked if the path exists, use {@link EnforcePolicy#Existence} if it
- * must exist. what changes is how a rejected path is reported:
- * {@code setValue} ignores it, {@code tryUpdateProperty} returns false and
- * {@code setValueEx} throws. null is only accepted if {@link #allowsNull()},
- * otherwise {@code setValue} and {@code setValueEx} throw
- * {@link NullPointerException}.
- * <br>
- * a null or blank text means "no path" and is handled as null. it does
- * <strong>not</strong> mean the current folder.
+ * <p>The value null is only accepted if {@link #allowsNull()}. If not, setValue
+ * and setValueEx throw a {@link NullPointerException}.</p>
+ *
+ * <p>A null or blank text means that there is no path, and it is the same as
+ * null. It does <strong>not</strong> mean the current folder.</p>
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
@@ -40,45 +42,56 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
 
     //<editor-fold defaultstate="collapsed" desc="Enums">
     /**
-     * Policy to restrict the path to a specific Type.
+     * The type that the path must have, if it exists.
      */
     public enum Restrict {
+        /**
+         * It must be a folder.
+         */
         to_Folders,
+        /**
+         * It must be a file.
+         */
         to_Files,
+        /**
+         * It can be a file or a folder.
+         */
         to_none;
     }
 
     /**
-     * policy to restrict whenever the file MUST exist or the other way it must
-     * Not Exists.
+     * Tells if the path must exist.
      */
     public enum EnforcePolicy {
+        /**
+         * It must exist.
+         */
         Existence,
+        /**
+         * It must not exist.
+         */
         NonExistence,
+        /**
+         * It can exist or not.
+         */
         Indifferent;
     }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Properties">
     /**
-     * The restriction that apply to this property for example the Path Must be
-     * a directory.
-     *
-     * @see Restrict
+     * The type that the path must have.
      */
     private Restrict Restriction;
     /**
-     * the Enforced Policies that apply to this property. for example if the
-     * file Must Exists. or not.
+     * Tells if the path must exist.
      */
     private EnforcePolicy checkPathType;
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="Constructors">
     /**
-     * Default Constructor.creates a new {@code PathPropertyPojo} with the
-     * default Restriction of {@link Restrict#to_none} and
-     * {@link EnforcePolicy#Indifferent}
+     * Creates the property without rules, and with the value null.
      */
     public PathPropertyPojo() {
         super();
@@ -87,12 +100,9 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * creates a new {@code PathPropertyPojo} with the default Restriction of
-     * {@link Restrict#to_none} and {@link EnforcePolicy#Indifferent} using the
-     * provided Path as the initial value to this property. do Note. we might
-     * try to check the policies. and thus a IO error might trigger.
+     * Creates the property without rules. It does not read the disk.
      *
-     * @param initial the initial value of the Path.
+     * @param initial the first path. It can be null.
      */
     public PathPropertyPojo(final Path initial) {
         super(initial);
@@ -101,48 +111,47 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * creates a new {@code PathPropertyPojo} with the default Restriction of
-     * {@link Restrict#to_none} and {@link EnforcePolicy#Indifferent} using the
-     * provided Path as the initial value to this property. do Note. we might
-     * try to check the policies. and thus a IO error might trigger.
+     * Creates the property without rules. It does not read the disk.
      *
-     * @param initial the initial value of the Path.
+     * @param initial the first path. If it is null or blank, the value is null.
+     * @throws InvalidPathException if the text is not a valid path.
      */
     public PathPropertyPojo(final String initial) {
         this(toPath(initial));
     }
 
     /**
-     * creates a new {@code PathPropertyPojo} with the provided restrictions and
-     * policy.
+     * Creates the property with rules.
      *
-     * @param initial the initial String that represent the Path to use
-     * @param pathRestriction the restriction to apply to the files
-     * @param policy the policy to apply to the path.
-     * @throws IOException if it fails to process the File metadata to
-     * enforcePolicy or Restrictions
-     * @throws FileNotFoundException if EnforcePolicy requires the file to exist
-     * and does not. Or it requires to be a File and does not exists.
-     * @throws FileAlreadyExistsException if the EnforcePolicy requires the file
-     * to NOT exists.
+     * @param initial the first path. A blank text is the same as null.
+     * @param pathRestriction the type that the path must have.
+     * @param policy tells if the path must exist.
+     * @throws FileNotFoundException if the path must exist, but it does not.
+     * @throws FileAlreadyExistsException if the path must not exist, but it
+     * does.
+     * @throws IOException if it exists, but it is not of the correct type (file
+     * or folder).
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
+     * @throws InvalidPathException if the text is not a valid path.
      */
     public PathPropertyPojo(final String initial, final Restrict pathRestriction, final EnforcePolicy policy) throws IOException, FileNotFoundException, FileAlreadyExistsException {
         this(toPath(initial), pathRestriction, policy);
     }
 
     /**
-     * creates a new {@code PathPropertyPojo} with the provided restrictions and
-     * policy.
+     * Creates the property with rules.
      *
-     * @param initial the initial value for the Path.
-     * @param pathRestriction the restriction to apply to the files
-     * @param policy the policy to apply to the path.
-     * @throws IOException if it fails to process the File metadata to
-     * enforcePolicy or Restrictions
-     * @throws FileNotFoundException if EnforcePolicy requires the file to exist
-     * and does not. Or it requires to be a File and does not exists.
-     * @throws FileAlreadyExistsException if the EnforcePolicy requires the file
-     * to NOT exists.
+     * @param initial the first path.
+     * @param pathRestriction the type that the path must have.
+     * @param policy tells if the path must exist.
+     * @throws FileNotFoundException if the path must exist, but it does not.
+     * @throws FileAlreadyExistsException if the path must not exist, but it
+     * does.
+     * @throws IOException if it exists, but it is not of the correct type (file
+     * or folder).
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
      */
     public PathPropertyPojo(final Path initial, final Restrict pathRestriction, final EnforcePolicy policy) throws IOException {
         super(initial);
@@ -153,11 +162,9 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
 
     //</editor-fold>
     /**
-     * review and determine if the current constrains allow the path to be set
-     * as null
+     * Tells if the rules accept that there is no path.
      *
-     * @return whenever or not given the current constrains it should allow null
-     * values
+     * @return true if the value can be null.
      */
     public boolean allowsNull() {
         var allowed = Objects.equals(Restriction, Restrict.to_none);
@@ -166,8 +173,8 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * tells if the rules of this property need to read the disk each time a new
-     * path is set. on a slow network folder this can take time.
+     * Tells if the rules need to read the disk each time that a new path is
+     * set. This can take time in a slow network folder.
      *
      * @return false if any path is accepted.
      */
@@ -176,18 +183,21 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * checks of the value provided meets the required constrains.
+     * Checks if a path follows the rules.
      *
-     * @param initial the initial value to check
-     * @throws FileNotFoundException if the file does not exist but it should
-     * @throws FileAlreadyExistsException if the file exist and it should not
-     * @throws IOException if the path should be a directory and is regular or
-     * the way around.
+     * @param initial the path to check.
+     * @throws FileNotFoundException if the path must exist, but it does not.
+     * @throws FileAlreadyExistsException if the path must not exist, but it
+     * does.
+     * @throws IOException if it exists, but it is not of the correct type (file
+     * or folder).
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
      */
     private void checkSettings(Path initial) throws FileAlreadyExistsException, FileNotFoundException, IOException {
         if (!allowsNull()) {
-            Objects.requireNonNull(initial, "the Provided Path is null and it is not Allowed");
-        } //if it allows nulls then check if the path is null. and skip check further
+            Objects.requireNonNull(initial, "The path is null, and this property does not accept it");
+        }
         else if (Objects.isNull(initial)) {
             return;
         }
@@ -198,23 +208,22 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
         boolean isDir = Files.isDirectory(initial);
         boolean isregular = Files.isRegularFile(initial);
         if (Objects.equals(EnforcePolicy.Existence, checkPathType) && !exists) {
-            throw new FileNotFoundException("Path provided does not exist and it is required to do so.");
+            throw new FileNotFoundException("The path does not exist, but it must exist");
         } else if (Objects.equals(EnforcePolicy.NonExistence, checkPathType) && exists) {
-            throw new FileAlreadyExistsException("Path provided does exist and it is required NOT to do so.");
+            throw new FileAlreadyExistsException("The path exists, but it must not exist");
         }
         if (exists && Objects.equals(Restriction, Restrict.to_Folders) && !isDir) {
-            throw new IOException("The path does not related to a directory and is restricted to do so.");
+            throw new IOException("The path is not a folder, but it must be one");
         } else if (exists && Objects.equals(Restriction, Restrict.to_Files) && !isregular) {
-            throw new IOException("The path is not a Regular File and is restricted to do so.");
+            throw new IOException("The path is not a file, but it must be one");
         }
     }
 
     /**
-     * check if the provided value follows the rules required. uses the same
-     * check as {@link #setValueEx(java.nio.file.Path)}
+     * Checks if a path follows the rules, without an exception.
      *
-     * @param newValue the value to check the rules for.
-     * @return if it matches or not the rules.
+     * @param newValue the path to check.
+     * @return true if it follows the rules.
      */
     private boolean followsRules(Path newValue) {
         try {
@@ -226,12 +235,12 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * converts the text into a {@link Path}. a blank text is not a path. note
+     * Converts a text to a path. A blank text means that there is no path, but
      * {@code Path.of("")} would be the current folder.
      *
-     * @param text the text to convert
-     * @return the path or null if the text is null or blank
-     * @throws java.nio.file.InvalidPathException if the text is not a valid path
+     * @param text the text to convert.
+     * @return the path, or null if the text is null or blank.
+     * @throws InvalidPathException if the text is not a valid path.
      */
     private static Path toPath(String text) {
         return Objects.isNull(text) || text.isBlank() ? null : Path.of(text);
@@ -239,11 +248,14 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
 
     //<editor-fold defaultstate="collapsed" desc="Setters">
     /**
-     * we suggest to use either
-     * {@link PathPropertyPojo#setValueEx(java.nio.file.Path)} instead to know
-     * if the value change fails and why. if you desire a version that can fail
-     * with no error use {@link PropertyPojo#tryUpdateProperty(java.lang.Object) }
      * {@inheritDoc}
+     * <p>
+     * A path that does not follow the rules is ignored, and nobody knows it.
+     * Use {@link #setValueEx(java.nio.file.Path)} to know the reason, or {@link
+     * #tryUpdateProperty(java.nio.file.Path)} to know if it was accepted.
+     *
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
      */
     @Override
     public synchronized void setValue(Path newValue) {
@@ -251,58 +263,61 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
             super.setValue(newValue);
             return;
         }
-        Objects.requireNonNull(newValue, "the Provided Path is null and it is not Allowed");
+        Objects.requireNonNull(newValue, "The path is null, and this property does not accept it");
         if (followsRules(newValue)) {
             super.setValue(newValue);
         }
     }
 
     /**
-     * Does the same as {@link PathPropertyPojo#setValue(java.nio.file.Path) }
-     * but this will throw a error if fails the policies or enforcements.
+     * Changes the path, or throws an exception if it does not follow the rules.
      *
-     * @param newValue the new value to set.
-     * @throws FileNotFoundException if the file does not exist but it should
-     * @throws FileAlreadyExistsException if the file exist and it should not
-     * @throws IOException if the path should be a directory and is regular or
-     * the way around.
+     * @param newValue the new path.
+     * @throws FileNotFoundException if the path must exist, but it does not.
+     * @throws FileAlreadyExistsException if the path must not exist, but it
+     * does.
+     * @throws IOException if it exists, but it is not of the correct type (file
+     * or folder).
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
      */
     public synchronized void setValueEx(Path newValue) throws FileNotFoundException, FileAlreadyExistsException, IOException {
         if (allowsNull() && Objects.isNull(newValue)) {
             super.setValue(newValue);
             return;
         }
-        Objects.requireNonNull(newValue, "the Provided Path is null and it is not Allowed");
+        Objects.requireNonNull(newValue, "The path is null, and this property does not accept it");
         checkSettings(newValue);
         super.setValue(newValue);
     }
 
     /**
-     * Does the same as {@link PathPropertyPojo#setValue(java.nio.file.Path) }
-     * but this will throw a error if fails the policies or enforcements. and
-     * parses a string instead of the path. similar as {@code setValueEx(Path.of(String_Value))
-     * }
+     * Changes the path, or throws an exception if it does not follow the rules.
      *
-     * @param newValue the new value to set.
-     * @throws FileNotFoundException if the file does not exist but it should
-     * @throws FileAlreadyExistsException if the file exist and it should not
-     * @throws IOException if the path should be a directory and is regular or
-     * @throws NullPointerException if the string is null and is not allowed the
-     * way around.
+     * @param newValue the new path. A blank text is the same as null.
+     * @throws FileNotFoundException if the path must exist, but it does not.
+     * @throws FileAlreadyExistsException if the path must not exist, but it
+     * does.
+     * @throws IOException if it exists, but it is not of the correct type (file
+     * or folder).
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
+     * @throws InvalidPathException if the text is not a valid path.
      */
     public synchronized void setValueEx(String newValue) throws FileNotFoundException, FileAlreadyExistsException, IOException {
         setValueEx(toPath(newValue));
     }
 
     /**
-     * Does the same as {@link PathPropertyPojo#tryUpdateProperty(java.nio.file.Path)
-     * }
-     * and parses a string instead of the path. similar as {@code tryUpdateProperty(Path.of(String_Value))
-     * }
+     * Changes the path, if it follows the rules.
      *
-     * @param newValue the new value to set.
-     * @return true if the value was accepted. false if it does not follow the
-     * rules or the text is not a valid path.
+     * @param newValue the new path. A blank text is the same as null.
+     * @return false if it does not follow the rules, or if the text is not a
+     * valid path.
+     * @throws FileNotFoundException never. It is here only for the programs
+     * that already catch it.
+     * @throws FileAlreadyExistsException never.
+     * @throws IOException never.
      */
     public synchronized boolean tryUpdateProperty(String newValue) throws FileNotFoundException, FileAlreadyExistsException, IOException {
         try {
@@ -314,6 +329,9 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
 
     /**
      * {@inheritDoc}
+     *
+     * @return false if it does not follow the rules, or if it is null and that
+     * is not accepted.
      */
     @Override
     public synchronized boolean tryUpdateProperty(Path newValue) {
@@ -331,11 +349,12 @@ public final class PathPropertyPojo extends PropertyPojo<Path> {
     }
 
     /**
-     * Does the same as {@link PathPropertyPojo#setValue(java.nio.file.Path) }
-     * but this version will parse the string into a Path parses a string
-     * instead of the path. similar as {@code setValueEx(Path.of(String_Value))
-     * }
-     * @param newValue the string representation of the file
+     * Changes the path. If it does not follow the rules, it is ignored.
+     *
+     * @param newValue the new path. A blank text is the same as null.
+     * @throws NullPointerException if it is null and that is not accepted. See
+     * {@link #allowsNull()}.
+     * @throws InvalidPathException if the text is not a valid path.
      */
     public synchronized void setValue(String newValue) {
         setValue(toPath(newValue));

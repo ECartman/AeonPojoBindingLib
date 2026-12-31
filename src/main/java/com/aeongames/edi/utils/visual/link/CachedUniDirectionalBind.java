@@ -15,51 +15,34 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import javax.swing.JComponent;
 
 /**
- *
- * this is A CachedUnidirectionalBind that binds
- * POJO({@link ListenableProperty}) to VisualComponent, is important to note
- * this Class defines a Binder that
- * <strong>can</strong> bind Bidirectionally, However is not ready to do So By
- * default and it is up to the specific implementation to glue the listeners to
- * do so, for Bidirectional Implementation please refer to
- * {@link BaseBiDirectionalBind} <br>
- *
- * the default Binding For this Class is Unidirectional Caching Values from the
- * POJO to the UI. in a way that matches<br>
- * 1(POJO):N(UI Components) (1:N)<br>
- * <br>
- * <strong>NOTE:</strong> this implementation caches changes from the property
- * and then they are unloaded one by one at the same time into the Component.
- * they are not concatenated. rather they are barraged into each element one at
- * the time. (similar to a card dealer in poker, with the caveat that the dealer
- * on this case provides a copy of the same card to all players)
- * <br>
- * this method is suggested for those components that append changed into them
- * for example a Text Area that keep logs of activities. and can be used for a
- * single component or multiple.
- * <br>
- * TODO: support Binding A error Listener.
+ * The base of the bindings that show <strong>all</strong> the values of a
+ * property, also if it changes many times before the window is updated. The
+ * values wait in a list, and then each component gets all of them, one by one.
+ * <p>
+ * It is useful for a component that adds each value to the last ones, like a
+ * text area with a log. It works only from the property to the components. For
+ * both directions, see {@link BaseBiDirectionalBind}.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
- * @param <T> Type of Data to Handle
- * @param <C> The Type of UI that subclass from JComponent.
+ * @param <T> the type of the value
+ * @param <C> the type of the component
  */
 non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> extends BaseBinder<T, C> {
 
     /**
-     * a Read write lock to protect the LinkedList Insertions and reads.
+     * Protects the list of values.
      */
     private final ReentrantReadWriteLock ListLock = new ReentrantReadWriteLock(true);
     /**
-     * a cache of changes made on the property to throw to the UI.
+     * The values that are waiting to be shown.
      */
     private final LinkedList<T> CachedPendingTransferData;
 
     /**
-     * Creates a new instance of this CachedUniDirectionalBind class
+     * Creates the binding, and connects the property.
      *
-     * @param component_to_Bind the Component to Bind
-     * @param BindablePojo the POJO To bind
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
      */
     protected CachedUniDirectionalBind(C component_to_Bind, ListenableProperty<T> BindablePojo) {
         super(component_to_Bind, BindablePojo);
@@ -68,23 +51,24 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     }
 
     /**
-     * binds what it can at this point and call the function so Implements can
-     * bind their specific UI properties.
+     * Connects the property. If it is null, it takes the value of the
+     * component. If not, the component does not change, also if the values are
+     * different.
      */
     private void bind() {
-        //before binding. we should check if both have the same value. 
         T POJOvalue = BoundPojo.getValue();
         T UIvalue = getUIValue();
         if (!Objects.equals(POJOvalue, UIvalue)) {
             if (Objects.isNull(POJOvalue)) {
-                //if the Pojo is null we Sync it to the UI value. 
                 BoundPojo.setValue(UIvalue);
             }
-            //Should we update if the values are not null but do not match??? 
         }
         BoundPojo.addPropertyListener(this);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public final void unbindUIListener() {
         for (C WrappedComponent : WrappedComponents) {
@@ -92,13 +76,19 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
         }
     }
 
+    /**
+     * Returns the value of the first component.
+     *
+     * @return the value.
+     */
     public T getUIValue() {
         return getUIValueFor(WrappedComponents.get(0));
     }
 
     /**
-     * record the Change into the Cache. 
-     * @param newValue
+     * Adds the value to the list.
+     *
+     * @param newValue the value to show later.
      */
     @Override
     protected final void propertyUpdated(T newValue) {
@@ -110,14 +100,25 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
         }
     }
 
+    /**
+     * Returns the value of one component.
+     *
+     * @param index the position of the component, from 0.
+     * @return the value.
+     */
     public T getUIValueFor(int index) {
         return getUIValueFor(WrappedComponents.get(index));
     }
-    
-   @Override
+
+    /**
+     * Shows all the values that are waiting, one by one.
+     *
+     * @param newValue not used, because the value is already in the list.
+     */
+    @Override
     protected void setTheUIValue(T newValue) {
-        //the lock must not be held while the UI is updated. the UI can change the
-        //property again and that needs the lock for write.
+        //The list must not be locked while the window is updated. The window can change the
+        //property again, and that needs the lock.
         T val;
         while ((val = pollCached()) != null) {
             for (C WrappedComponent : WrappedComponents) {
@@ -127,9 +128,9 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     }
 
     /**
-     * takes the oldest cached change out of the cache.
+     * Takes the oldest value out of the list.
      *
-     * @return the oldest change or null if there is none left.
+     * @return the value, or null if there are no more.
      */
     private T pollCached() {
         ListLock.writeLock().lock();
@@ -141,8 +142,8 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     }
 
     /**
-     * the cache can hold changes that are yet to be shown even if the property is
-     * null now. so the cache is always unloaded.
+     * Always true, because there can be values in the list also if the property
+     * is null now.
      */
     @Override
     final boolean shouldUpdateUI(T current) {
@@ -150,29 +151,40 @@ non-sealed abstract class CachedUniDirectionalBind<T, C extends JComponent> exte
     }
 
     /**
-     * you COULD override this to enable Bidirectional changes.
-     * but personally do not recommend. 
+     * Does nothing, because the changes of the component do not go to the
+     * property.
      */
     @Override
     protected void updatePojo() {
-        //do do Unicast. thus we dont update the POJO
     }
 
     /**
-     * Runs the code that is necessary to bound the Specific UI class to this
-     * class to listen or trigger when a change is made on the UI. this is
-     * highly relative on the component or desired Property to Listen
+     * Starts to listen to a component.
+     *
+     * @param Component the component.
      */
     protected abstract void bindUIListener(C Component);
 
     /**
-     * this function is called to unbind the Listener of the UI to this class.
-     * this is done when the class is not longer required to listen or trigger
-     * data.
+     * Stops listening to a component.
+     *
+     * @param Component the component.
      */
     protected abstract void unbindUIListener(C Component);
 
+    /**
+     * Returns the value of a component.
+     *
+     * @param component the component.
+     * @return the value.
+     */
     protected abstract T getUIValueFor(C component);
 
+    /**
+     * Shows a value in a component.
+     *
+     * @param Component the component.
+     * @param newValue the value to show.
+     */
     protected abstract void setTheUIValue(C Component, T newValue);
 }

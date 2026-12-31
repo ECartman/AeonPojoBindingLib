@@ -12,36 +12,50 @@ import com.aeongames.edi.utils.pojo.ListenableProperty;
 import javax.swing.JProgressBar;
 
 /**
+ * Tells one or more progress bars, with a property, that the end is not known.
+ * Then the progress bar shows only that there is work.
  *
+ * @see #addComponent
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
 public class MCBoolProbarIndeterminate extends UniDirBroadcastBind<Boolean, JProgressBar> {
 
-    private static final String ENABLEDPROPERTY = "indeterminate";
+    /**
+     * True to use the opposite value.
+     */
     private final boolean negated;
 
+    /**
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
+     *
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
+     * @param negated true to use the opposite value: true in the property is
+     * false in the component.
+     */
     public MCBoolProbarIndeterminate(JProgressBar component_to_Bind, ListenableProperty<Boolean> BindablePojo, boolean negated) {
         super(component_to_Bind, BindablePojo);
         this.negated = negated;
         bind();
-        /*
-        for (var WrappedComponent : WrappedComponents) {
-            bindUIListener(WrappedComponent);
-        }
-         */
     }
 
+    /**
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
+     *
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
+     */
     public MCBoolProbarIndeterminate(JProgressBar component_to_Bind, ListenableProperty<Boolean> BindablePojo) {
         super(component_to_Bind, BindablePojo);
         this.negated = false;
         bind();
-        /*
-        for (var WrappedComponent : WrappedComponents) {
-            bindUIListener(WrappedComponent);
-        }
-         */
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected void setTheUIValue(JProgressBar Component, Boolean newValue) {
         if (newValue != null) {
@@ -49,16 +63,30 @@ public class MCBoolProbarIndeterminate extends UniDirBroadcastBind<Boolean, JPro
         }
     }
 
+    /**
+     * Does nothing, because there is no listener.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void unbindUIListener(JProgressBar Component) {
-        // Component.removePropertyChangeListener(MyPropertyListener);
     }
 
+    /**
+     * Does nothing, because the changes of the component are ignored.
+     *
+     * @param Component not used.
+     */
     @Override
     protected void bindUIListener(JProgressBar Component) {
-        // Component.addPropertyChangeListener(EDITABLEPROPERTY, MyPropertyListener);
     }
 
+    /**
+     * Returns the value for the property.
+     *
+     * @param component the component.
+     * @return true if its end is not known, or the opposite if it is negated.
+     */
     @Override
     protected Boolean getUIValueFor(JProgressBar component) {
         return negated ? !component.isIndeterminate() : component.isIndeterminate();

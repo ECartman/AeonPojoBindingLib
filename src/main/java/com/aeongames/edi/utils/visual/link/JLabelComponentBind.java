@@ -15,10 +15,7 @@ import java.util.Objects;
 import javax.swing.JLabel;
 
 /**
- * A {@link BaseBiDirectionalBind} that binds a {@link JLabel} and a
- * {@link ListenableProperty} in a 1:1 bidirectional Binding. It would be Rare
- * for a {@link JLabel} to send updates <strong>From</strong>
- * the UI into the Bean. but if required it should work just fine.
+ * Connects a property with the text of a {@link JLabel}, in both directions.
  *
  * @see BaseBiDirectionalBind
  * @see JLabel
@@ -34,13 +31,11 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     };
 
     /**
-     * Creates a Instance of {@link BaseBiDirectionalBind} that check for the
-     * objects on the parameters are not null and then Bounds them.
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
      *
-     * @see BaseBiDirectionalBind#BaseBiDirectionalBind(javax.swing.JComponent,
-     * com.aeongames.edi.utils.Pojo.ListenableProperty)
-     * @param component the {@link JLabel} to Bind
-     * @param pojo the {@link ListenableProperty} to bind
+     * @param component the label.
+     * @param pojo the property.
      */
     public JLabelComponentBind(JLabel component, ListenableProperty<String> pojo) {
         super(component, pojo);
@@ -48,12 +43,12 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     }
 
     /**
-     * same as the other constructor but allows to choose which side is updated
-     * if the values are different when binding.
+     * Connects them, and lets you choose which side is updated if the values
+     * are different.
      *
-     * @param component the {@link JLabel} to Bind
-     * @param pojo the {@link ListenableProperty} to bind
-     * @param howBindSync the side to update
+     * @param component the label.
+     * @param pojo the property.
+     * @param howBindSync the side to update.
      */
     public JLabelComponentBind(JLabel component, ListenableProperty<String> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
@@ -61,7 +56,7 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     }
 
     /**
-     * {@inheritDoc }
+     * {@inheritDoc}
      */
     @Override
     protected final void bindUIListener() {
@@ -69,7 +64,7 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     }
 
     /**
-     * {@inheritDoc }
+     * {@inheritDoc}
      */
     @Override
     public final void unbindUIListener() {
@@ -77,8 +72,9 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     }
 
     /**
-     * return the text for the Bounded {@link JLabel}
-     * @return the value currently holding on the UI. null if none.
+     * Returns the text of the label.
+     *
+     * @return the text. It can be null.
      */
     @Override
     public synchronized String getUIValue() {
@@ -94,13 +90,12 @@ public class JLabelComponentBind extends BaseBiDirectionalBind<String, JLabel> {
     }
 
     /**
-     * {@inheritDoc}
+     * The label shows an empty text if the property is null.
+     *
+     * @return an empty text.
      */
     @Override
     protected String nullReplacement() {
         return "";
     }
-    
-    
-
 }

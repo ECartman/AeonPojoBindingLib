@@ -13,47 +13,30 @@ import java.util.Objects;
 import javax.swing.JComponent;
 
 /**
- *
- * this is A Bidirectional POJO({@link ListenableProperty}) to VisualComponent
- * bind Class. is important to note this Class defines a Binder that
- * <strong>can</strong>
- * bind Bidirectionally. however is up to the specific implementation if the
- * class notifies back and forth the changes on the UI to POJO and the other way
- * it is also important to note that this class defines a Bidirectional Bind to
- * 1:1
- * <br>
- * meaning it can bind up to 1 POJO and up to 1 UI component. if You need a 1:N
- * binding. please refer to {@link CachedUniDirectionalBind } or
- * {@link UniDirBroadcastBind}
- * <br>
- * please note that this class does not cache the changes. and does not
- * guarantee that the value would stay unchanged until updated on the UI. (this
- * means that the property <strong>could</strong> change between the time the
- * property request a change. and the time the UI updates, the UI will setup the
- * value that is currently at {@link ListenableProperty#getValue}
- * <br>
- * thus. this Binding is not recommended to be used when you require to update
- * multiple Components with the same Property.
- *
- * TODO: support Binding A error Listener. as some bindings might cause errors
- * when posting values to the UI, for example {@link javax.swing.JSpinner} can fail when
- * updating the value IllegalArgumentException - if value isn't allowed and we
- * have no way to tell the POJO Back that the Property Could not be updated
+ * The base of the bindings that connect one property with one component, in
+ * both directions. For more components, use {@link CachedUniDirectionalBind} or
+ * {@link UniDirBroadcastBind}.
+ * <p>
+ * The subclass decides if it listens to the component. If it does not, the
+ * binding works only from the property to the component.
+ * <p>
+ * If the property changes several times before the window is updated, the
+ * component shows only the last value.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
- * @param <T> Type of Data to Handle
- * @param <C> The Type of UI that subclass from JComponent.
+ * @param <T> the type of the value
+ * @param <C> the type of the component
  */
 public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> extends BaseBinder<T, C> {
     private final BindSync SyncBeanToUI;
     /**
-     * Creates a Instance of {@link BaseBiDirectionalBind} that check for the
-     * objects on the parameters are not null and then Bounds them.
+     * Creates the binding, and connects the property. The subclass must call
+     * {@link #bindUIListener()} at the end of its constructor.
      *
-     * @param component_to_Bind the UI Component to Bind
-     * @param BindablePojo the POJO To bind
-     * @param syncBeantoUI which side is updated if the values are different when
-     * binding. if the POJO value is null it always takes the value from the UI.
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
+     * @param syncBeantoUI which side is updated if the values are different. If
+     * the property is null, it always takes the value of the component.
      */
     protected BaseBiDirectionalBind(C component_to_Bind, ListenableProperty<T> BindablePojo, BindSync syncBeantoUI) {
         super(component_to_Bind, BindablePojo);
@@ -62,37 +45,27 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
     }
     
     /**
-     * same as using {@link BindSync#SYNC_FROM_BEAN}. the UI shows the value of
-     * the POJO from the start.
+     * The same as the other constructor with {@link BindSync#SYNC_FROM_BEAN}:
+     * the component shows the value of the property from the start.
      *
-     * @param component_to_Bind the UI Component to Bind
-     * @param BindablePojo the POJO To bind
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
      */
     protected BaseBiDirectionalBind(C component_to_Bind, ListenableProperty<T> BindablePojo) {
         this(component_to_Bind, BindablePojo, BindSync.SYNC_FROM_BEAN);
     }
 
     /**
-     * Binds the POJO, Listening for changes and sending request to Update the
-     * UI with the new data. and <strong>requests</strong> to bind the UI
-     * component to listen for changes. it might be possible for the UI
-     * component to no send or register a binding and1 thus it became
-     * Unidirectional thus please review {@link bindUIListener} on the specific
-     * Implementation to check if the Listeners are bounded.
-     * <br>
-     * also check the POJO Value and UI are equals if they are not. and the POJO
-     * value is null. it sends a quest to the POJO to adopt the Value from the
-     * UI. if the POJO value is not null then {@link BindSync} decides.
-     *
+     * Connects the property. If both values are different, it updates one of
+     * the sides. If the property is null, it takes the value of the component.
+     * If not, {@link BindSync} decides.
      */
     private void bind() {
-        //before binding. we should check if both have the same value. 
         T POJOvalue = BoundPojo.getValue();
         final boolean usableUI = hasUsableUIValue();
         T UIvalue = usableUI ? getUIValue() : null;
         if (!Objects.equals(POJOvalue, UIvalue)) {
             if (Objects.isNull(POJOvalue)|| BindSync.SYNC_FROM_UI == SyncBeanToUI) {
-                //if the Pojo is null or rule require us to we Sync it to the UI value. 
                 if (usableUI) {
                     BoundPojo.setValue(UIvalue);
                 }
@@ -104,28 +77,22 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
     }
        
     /**
-     * we don't consume this nor we want subclasses to consume it. 
+     * Does nothing, and the subclasses cannot change it.
      */
     @Override
     protected final void propertyUpdated(T newValue){}
 
     /**
-     * call this function to update the POJO with the current value from the UI.
-     * thus function does some checkup for Concurrency and recurrence(as can
-     * lead to issues) then check if the value has not changed via
-     * {@link #getUIValue()} and if different calls the {@link ListenableProperty#setValue(java.lang.Object)
-     * }
+     * {@inheritDoc}
      */
     @Override
     protected final void updatePojo() {
-        //if we are setting the value we should not notify back otherwise 
-        //we end on a deadlock and likely unnecesary update. 
+        //If this binding is changing one of the sides, the answer would never end.
         if (MutatingProperty.get() || !hasUsableUIValue()) {
             return;
         }
         var currentPojoValue = BoundPojo.getValue();
         var currentUIValue = getUIValue();
-        //no update bail
         if (Objects.equals(currentPojoValue, currentUIValue)) {
             return;
         }
@@ -138,8 +105,8 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
     }
     
     /**
-     * tells if the UI currently holds something that can be sent to the POJO.
-     * while it is false the POJO keeps its last value.
+     * Tells if the component has a value that the property can use. While it is
+     * false, the property keeps its last value.
      *
      * @return true by default.
      */
@@ -148,25 +115,24 @@ public non-sealed abstract class BaseBiDirectionalBind<T, C extends JComponent> 
     }
 
     /**
-     * gathers the UIComponent for this Binder.
-     * @return the {code C} for this binder.
+     * Returns the component of this binding.
+     *
+     * @return the component.
      */
     public C getUIComponent() {
         return WrappedComponents.get(0);
     }
 
     /**
-     * Gets the Value of {@code T} type. from the UI Component.
+     * Returns the value of the component.
      *
-     * @return the current Property value from this UI Component that is
-     * bounded.
+     * @return the value.
      */
     protected abstract T getUIValue();
 
     /**
-     * Runs the code that is necessary to bound the Specific UI class to this
-     * class to listen or trigger when a change is made on the UI. this is
-     * highly relative on the component or desired Property to Listen
+     * Starts to listen to the component. When it changes, call {@link
+     * #updatePojo()}.
      */
     protected abstract void bindUIListener();
 

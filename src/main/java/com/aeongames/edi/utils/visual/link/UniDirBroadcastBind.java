@@ -13,42 +13,35 @@ import java.util.Objects;
 import javax.swing.JComponent;
 
 /**
- *
- * this class allows and foster setting a POJO to notify in a
- * 1(ListenableProperty):N(UI elements) updates an Implementer Might provide a
- * 1:N support in two ways. but this class as it stands only support on way
- * Broadcast.
+ * The base of the bindings that show the value of one property in one or more
+ * components. It works only from the property to the components.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
+ * @param <T> the type of the value
+ * @param <C> the type of the component
  */
 non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends BaseBinder<T, C> {
 
     /**
-     * Creates a new instance of this UniDirBroadcastBind class. the subclass
-     * <strong>must</strong> call {@link #bind()} at the end of its constructor,
-     * once its own fields are set.
+     * Creates the binding. The subclass <strong>must</strong> call {@link
+     * #bind()} at the end of its constructor, after it sets its own fields.
      *
-     * @param component_to_Bind the Component to Bind
-     * @param BindablePojo the POJO To bind
+     * @param component_to_Bind the component.
+     * @param BindablePojo the property.
      */
     protected UniDirBroadcastBind(C component_to_Bind, ListenableProperty<T> BindablePojo) {
         super(component_to_Bind, BindablePojo);
     }
 
     /**
-     * binds what it can at this point and call the function so Implements can
-     * bind their specific UI properties.
-     * <br>
-     * if the POJO value is null it takes the value from the UI. otherwise the UI
-     * shows the value of the POJO.
+     * Connects the property. If it is null, it takes the value of the
+     * component. If not, the component shows the value of the property.
      */
     final void bind() {
-        //before binding. we should check if both have the same value. 
         T POJOvalue = BoundPojo.getValue();
         T UIvalue = getUIValue();
         if (!Objects.equals(POJOvalue, UIvalue)) {
             if (Objects.isNull(POJOvalue)) {
-                //if the Pojo is null we Sync it to the UI value. 
                 BoundPojo.setValue(UIvalue);
             } else {
                 setTheUIValue(POJOvalue);
@@ -57,6 +50,9 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
         BoundPojo.addPropertyListener(this);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public final void unbindUIListener() {
         for (C WrappedComponent : WrappedComponents) {
@@ -65,24 +61,33 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
     }
 
     /**
-     * the value of the first component
+     * Returns the value of the first component.
      *
-     * @return the value, or null if all the components were removed
+     * @return the value, or null if all the components were removed.
      */
     public final T getUIValue() {
         return WrappedComponents.isEmpty() ? null : getUIValueFor(WrappedComponents.get(0));
     }
 
     /**
-     * we don't consume this nor we want subclasses to consume it. 
+     * Does nothing, and the subclasses cannot change it.
      */
     @Override
     protected final void propertyUpdated(T newValue){}
 
+    /**
+     * Returns the value of one component.
+     *
+     * @param index the position of the component, from 0.
+     * @return the value.
+     */
     public T getUIValueFor(int index) {
         return getUIValueFor(WrappedComponents.get(index));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected void setTheUIValue(T newValue) {
         for (C WrappedComponent : WrappedComponents) {
@@ -91,21 +96,19 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
     }
 
     /**
-     * you COULD override this to enable Bidirectional changes. but personally
-     * do not recommend.
+     * Does nothing, because the changes of the component do not go to the
+     * property.
      */
     @Override
     protected void updatePojo() {
-        //do do Unicast. thus we dont update the POJO
     }
 
     /**
-     * adds additional Components to listen for updates from the POJO. the
-     * component shows the current value of the POJO right away, unless it is
-     * null.
+     * Adds a component. It shows the current value of the property from the
+     * start, unless the value is null.
      *
-     * @param Component the component to add
-     * @return true if the component was added
+     * @param Component the component to add.
+     * @return true if the component was added.
      */
     public synchronized final boolean addComponent(C Component) {
         var result = WrappedComponents.add(Component);
@@ -120,9 +123,10 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
     }
 
     /**
-     * Removes Components that will be notified for updates from the POJO
+     * Removes a component. The changes of the property do not update it
+     * anymore.
      *
-     * @param Component
+     * @param Component the component to remove.
      */
     public synchronized final void removeComponent(C Component) {
         WrappedComponents.remove(Component);
@@ -130,30 +134,32 @@ non-sealed abstract class UniDirBroadcastBind<T, C extends JComponent> extends B
     }
 
     /**
-     * Runs the code that is necessary to bound the Specific UI class to this
-     * class to listen or trigger when a change is made on the UI. this is
-     * highly relative on the component or desired Property to Listen
+     * Starts to listen to a component.
+     *
+     * @param Component the component.
      */
     protected abstract void bindUIListener(C Component);
 
     /**
-     * this function is called to unbind the Listener of the UI to this class.
-     * this is done when the class is not longer required to listen or trigger
-     * data.
+     * Stops listening to a component.
+     *
+     * @param Component the component.
      */
     protected abstract void unbindUIListener(C Component);
 
     /**
-     * returns the value of type {@code T} from the provided component.
-     * @param component the component to get the property of interest
-     * @return the value of the property that is currently tracked.
+     * Returns the value of a component.
+     *
+     * @param component the component.
+     * @return the value.
      */
     protected abstract T getUIValueFor(C component);
 
     /**
-     * sets the value of the {@code Component} to {newValue}
-     * @param Component the component to modify.
-     * @param newValue the new value.
+     * Shows a value in a component.
+     *
+     * @param Component the component.
+     * @param newValue the value to show.
      */
     protected abstract void setTheUIValue(C Component, T newValue);
 

@@ -9,49 +9,52 @@
 package com.aeongames.edi.utils.pojo;
 
 /**
- * a extension of PropertyPojo that defines 2 functions for primitive value.
- * @see PropertyPojo
+ * A property with an {@link Integer}.
  *
+ * @see PropertyPojo
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
 public final class IntegerPropertyPojo extends PropertyPojo<Integer> {
 
     /**
-     * creates a new Instance of a Property POJO.and sets the Value property to
-     * 0
+     * Creates the property with the value 0.
      */
     public IntegerPropertyPojo() {
         super(0);
     }
 
     /**
-     * gather the integer primitive Property and returns its value. if not set
-     * this will throw null pointer Exception.
+     * Returns the value as a primitive int.
      *
-     * @return the current value for the {@link #getValue()}
-     * @throws NullPointerException
+     * @return the value.
+     * @throws NullPointerException if the value is null.
+     * @see #getValue()
      */
     public synchronized int getValuePrimitive() {
         var result = getValue();
         if (result == null) {
-            throw new NullPointerException("the Property returned null value");
+            throw new NullPointerException("The value of the property is null");
         }
         return result;
     }
 
     /**
-     * gather the integer primitive Property and returns its value.if not set
-     * this will throw null pointer Exception.
+     * Returns the value as a primitive int, or another value if it is null.
      *
-     * @param nullReplacementValue the value to return if the property is null
-     * @return the current value for the {@link #getValue()}
-     * @throws NullPointerException
+     * @param nullReplacementValue the value to return if the property is null.
+     * @return the value, or nullReplacementValue.
+     * @see #getValue()
      */
     public synchronized int getValuePrimitive(int nullReplacementValue) {
         var result = getValue();
         return result == null ? nullReplacementValue : result;
     }
 
+    /**
+     * Adds 1 to the value.
+     *
+     * @throws NullPointerException if the value is null.
+     */
     public synchronized final void plusplus() {
         var next = getValuePrimitive();
         setValue(++next);

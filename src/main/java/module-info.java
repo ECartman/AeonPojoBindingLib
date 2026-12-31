@@ -8,6 +8,10 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/module-info.java to edit this template
  */
 
+/**
+ * Properties that tell when their value changes, and bindings that connect them
+ * with the components of a Swing window.
+ */
 module com.aeongames.edi.utils.pojo {
     requires java.base;
     requires transitive java.desktop;

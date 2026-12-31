@@ -6,7 +6,7 @@
 |---|---|
 | **Language** | Java 21 or later |
 | **Build tool** | Maven |
-| **Version** | 2.0 |
+| **Version** | 2.0.1 |
 | **Dependencies** | None, only the JDK (JUnit for the tests) |
 | **Java module** | `com.aeongames.edi.utils.pojo` |
 | **License** | MPL-2.0 |
@@ -42,7 +42,7 @@ Add this to the `pom.xml` of your project:
 <dependency>
     <groupId>com.aeongames.edi.utils.pojo</groupId>
     <artifactId>AeonPojoBindLib</artifactId>
-    <version>2.0</version>
+    <version>2.0.1</version>
 </dependency>
 ```
 
@@ -58,13 +58,13 @@ requires com.aeongames.edi.utils.pojo;
 PropertyPojo<String> status = new PropertyPojo<>("Ready");
 JLabel label = new JLabel();
 
-// create the binding in the Swing thread. the label shows "Ready"
+// create the binding in the Swing thread. The label shows "Ready"
 JLabelComponentBind binding = new JLabelComponentBind(label, status);
 
 // from any thread
 status.setValue("Working...");
 
-// when you do not need it any more
+// when you do not need it anymore
 binding.unbind();
 ```
 
@@ -102,6 +102,10 @@ For another component, extend `BaseBiDirectionalBind`.
 - **Path box:** while the text is blank or is not a valid path, the property keeps its last path. Use `hasValidPath()` to tell the user.
 - **Path rules:** a blank text means "no path", not the current folder. If the property has rules, they read the disk. Then the path box updates the property once the user stops typing for a moment or leaves the box. Use `updateNow()` if you need the path before that.
 - **Whole numbers only:** while a spinner has a decimal number, the property keeps its last value.
+
+## Changes in 2.0.1
+
+- The documentation is corrected and complete, and the messages of the errors are clearer. Nothing else changes.
 
 ## Changes in 2.0
 

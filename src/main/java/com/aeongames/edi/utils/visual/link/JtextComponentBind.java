@@ -17,13 +17,12 @@ import javax.swing.text.JTextComponent;
 import com.aeongames.edi.utils.pojo.ListenableProperty;
 
 /**
- * this class Binds a
- * {@code PropertyChangeListener<String, ListenableProperty<String>} to an
- * {@code JTextComponent} in a 2 way bind.
- * <br>
- * if the Document of the component is replaced while bound (see
- * {@link JTextComponent#setDocument(Document)}) this binding follows the new
- * Document and the POJO is updated right away with its text.
+ * Connects a property with the text of a {@link JTextComponent}, in both
+ * directions.
+ * <p>
+ * If the document of the component is replaced (see {@link
+ * JTextComponent#setDocument(Document)}), the binding follows the new one, and
+ * the property takes its text.
  *
  * @author Eduardo Vindas (cartman at aeongames dot com)
  */
@@ -49,8 +48,8 @@ public class JtextComponentBind extends BaseBiDirectionalBind<String, JTextCompo
         };
 
     /**
-     * the Document of the component can be replaced while bound. when that
-     * happens we need to stop listening the old one and listen to the new one.
+     * Listens to the new document if the one of the component is replaced, and
+     * stops listening to the old one.
      */
     private final PropertyChangeListener DocReplacedListener = (PropertyChangeEvent evt) -> {
         if (evt.getOldValue() instanceof Document oldDocument) {
@@ -62,30 +61,43 @@ public class JtextComponentBind extends BaseBiDirectionalBind<String, JTextCompo
         }
     };
 
+    /**
+     * Connects them. The component shows the value of the property from the
+     * start. If the property is null, it takes the value of the component.
+     *
+     * @param component the text component.
+     * @param pojo the property.
+     */
     public JtextComponentBind(JTextComponent component, ListenableProperty<String> pojo) {
         super(component,pojo);                
         bindUIListener();
     }
 
     /**
-     * same as the other constructor but allows to choose which side is updated
-     * if the values are different when binding.
+     * Connects them, and lets you choose which side is updated if the values
+     * are different.
      *
-     * @param component the {@link JTextComponent} to Bind
-     * @param pojo the {@link ListenableProperty} to bind
-     * @param howBindSync the side to update
+     * @param component the text component.
+     * @param pojo the property.
+     * @param howBindSync the side to update.
      */
     public JtextComponentBind(JTextComponent component, ListenableProperty<String> pojo, BindSync howBindSync) {
         super(component, pojo, howBindSync);
         bindUIListener();
     }
     
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected final void bindUIListener(){        
         getUIComponent().getDocument().addDocumentListener(DocListener);
         getUIComponent().addPropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
     }
     
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public final void unbindUIListener(){
         getUIComponent().removePropertyChangeListener(DOCUMENTPROPERTY, DocReplacedListener);
@@ -96,14 +108,18 @@ public class JtextComponentBind extends BaseBiDirectionalBind<String, JTextCompo
     }
 
     /**
-     * return the Text of this property.or null if not found.
-     * @return the value currently holding on the UI. null if none.
+     * Returns the text of the component.
+     *
+     * @return the text.
      */
     @Override
     public synchronized String getUIValue() {
         return getUIComponent().getText();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected synchronized void setTheUIValue(String newValue) {       
         getUIComponent().setText(newValue);
